@@ -33,6 +33,9 @@ var base_color: Color = Color.WHITE
 
 
 func _ready() -> void:
+	if not resize_timer or not custom_speaker_timer or not dialogue_timer:
+		push_error("Dialogue node requires resize, speaker and dialogue timers assigned in its scene.")
+		return
 	options.clear()
 	first_option_index = $Body.get_index() + 1
 	update_slots()
