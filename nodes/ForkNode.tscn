@@ -51,4 +51,8 @@ layout_mode = 2
 text = "Default exit"
 horizontal_alignment = 2
 
+[node name="PortBalance" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
 [connection signal="pressed" from="AddButton" to="." method="_on_add_button_pressed"]

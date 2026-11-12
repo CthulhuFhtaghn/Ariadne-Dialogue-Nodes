@@ -129,11 +129,11 @@ func _on_add_button_pressed() -> void:
 	var new_item := ForkItemScene.instantiate()
 	
 	if not undo_redo:
-		add_item(new_item, -3)
+		add_item(new_item, add_button.get_index())
 		return
 	
 	undo_redo.create_action('Add fork item')
-	undo_redo.add_do_method(self, 'add_item', new_item, -3)
+	undo_redo.add_do_method(self, 'add_item', new_item, add_button.get_index())
 	undo_redo.add_do_method(self, '_on_modified')
 	undo_redo.add_do_reference(new_item)
 	undo_redo.add_undo_method(self, 'remove_item', new_item)

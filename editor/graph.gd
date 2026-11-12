@@ -59,12 +59,25 @@ func _refresh_output_icons() -> void:
 	for node in get_children():
 		if not node is GraphNode:
 			continue
+		_balance_branch_outputs(node)
 		_center_input_port(node)
 		for port in node.get_output_port_count():
 			var slot: int = node.get_output_port_slot(port)
 			var icon: Texture2D = ADD_PORT_ICON if get_connections(node.name, port).is_empty() else null
 			if node.get_slot_custom_icon_right(slot) != icon:
 				node.set_slot_custom_icon_right(slot, icon)
+
+
+func _balance_branch_outputs(node: GraphNode) -> void:
+	var spacer := node.get_node_or_null('PortBalance') as Control
+	if not spacer or node.get_output_port_count() == 0:
+		return
+	var first_y := node.get_output_port_position(0).y
+	var last_y := node.get_output_port_position(node.get_output_port_count() - 1).y
+	var target_padding := maxf(0.0, spacer.custom_minimum_size.y + first_y + last_y - node.size.y)
+	if absf(target_padding - spacer.custom_minimum_size.y) > 1.0:
+		spacer.custom_minimum_size.y = target_padding
+		node.reset_size()
 
 
 func _center_input_port(node: GraphNode) -> void:
@@ -75,9 +88,9 @@ func _center_input_port(node: GraphNode) -> void:
 	var best_distance := INF
 	# Godot places slots on child rows, so choose the row nearest the visual
 	# centre of the node's content without merging branch output ports.
-	var target_y := (node.size.y + node.get_titlebar_hbox().size.y) * 0.5
+	var target_y := node.size.y * 0.5 if node.has_node("PortBalance") else (node.size.y + node.get_titlebar_hbox().size.y) * 0.5
 	for child in node.get_children():
-		if not child is Control or not child.visible or child.is_set_as_top_level():
+		if not child is Control or not child.visible or child.is_set_as_top_level() or child.name == 'PortBalance':
 			continue
 		var center_y: float = child.position.y + child.size.y * 0.5
 		var distance: float = absf(center_y - target_y)
