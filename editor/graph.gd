@@ -131,7 +131,7 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 	connect_node_signals(new_node)
 	
 	# connect to node if requested
-	if request_port > -1 and new_node.is_slot_enabled_left(0):
+	if request_port > -1 and new_node.get_input_port_count() > 0:
 		var prev_connection := get_connections(request_node, request_port)
 		if prev_connection.size() > 0:
 			disconnect_node(request_node, request_port, prev_connection[0]['to_node'], prev_connection[0]['to_port'])
@@ -547,3 +547,4 @@ func _on_graph_elements_unlinked_to_frame_request(element: StringName, frame: St
 	undo_redo.add_undo_method(self, '_on_modified')
 	undo_redo.add_undo_method(self, 'attach_node_to_frame', element, frame)
 	undo_redo.commit_action()
+

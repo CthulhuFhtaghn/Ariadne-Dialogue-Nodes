@@ -34,12 +34,7 @@ var base_color: Color = Color.WHITE
 
 func _ready() -> void:
 	options.clear()
-	for idx in range(get_child_count() - 1, -1, -1):
-		var child = get_child(idx)
-		if child.is_in_group('dialogue_node_options'):
-			add_option(child)
-			first_option_index = child.get_index()
-			break
+	first_option_index = $AddOption.get_index() + 1
 	update_slots()
 	reset_size()
 
@@ -60,6 +55,9 @@ func _to_dict(graph: GraphEdit) -> Dictionary:
 		var idx: int = connection['from_port']
 		
 		options_dict[idx] = {}
+		if options.is_empty():
+			options_dict[idx] = {'text': '', 'link': connection['to_node'], 'condition': empty_condition}
+			continue
 		options_dict[idx]['text'] = options[idx].text
 		options_dict[idx]['link'] = connection['to_node']
 		options_dict[idx]['condition'] = options[idx].get_condition()
@@ -107,6 +105,9 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 	
 	# add new options
 	for idx in dict['options']:
+		if dict['options'].size() == 1 and dict['options'][idx]['text'] == '':
+			next_nodes.append(dict['options'][idx]['link'])
+			continue
 		var condition: Array[Dictionary] = []
 		if dict['options'][idx].has('condition'):
 			var cur_condition = dict['options'][idx]['condition']
@@ -121,7 +122,7 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 		new_option.set_condition(condition)
 		next_nodes.append(dict['options'][idx]['link'])
 	# add empty option if any space left
-	if options.size() < max_options and options[-1].text != '':
+	if not options.is_empty() and options.size() < max_options and options[-1].text != '':
 		var new_option := OptionScene.instantiate()
 		add_option(new_option)
 	update_slots()
@@ -196,13 +197,28 @@ func remove_option(option: BoxContainer) -> void:
 
 
 func update_slots() -> void:
-	if options.size() == 1:
-		set_slot(options[0].get_index(), false, 0, base_color, true, 0, base_color)
-		return
-	
+	var main_row := $DialogueContainer.get_index()
+	set_slot(main_row, true, 0, base_color, options.is_empty(), 0, base_color)
 	for option in options:
-		var enabled: bool = option.text != ''
-		set_slot(option.get_index(), false, 0, base_color, enabled, 0, base_color)
+		set_slot(option.get_index(), false, 0, base_color, option.text != '', 0, base_color)
+	$AddOption.visible = options.is_empty()
+
+func _on_add_option_pressed() -> void:
+	var option := OptionScene.instantiate()
+	if not undo_redo:
+		add_option(option)
+		update_slots()
+		modified.emit()
+		return
+	undo_redo.create_action('Add answer')
+	undo_redo.add_do_method(self, 'add_option', option)
+	undo_redo.add_do_method(self, 'update_slots')
+	undo_redo.add_do_method(self, '_on_modified')
+	undo_redo.add_do_reference(option)
+	undo_redo.add_undo_method(self, 'remove_option', option)
+	undo_redo.add_undo_method(self, 'update_slots')
+	undo_redo.add_undo_method(self, '_on_modified')
+	undo_redo.commit_action()
 
 
 func _on_resize(_new_size) -> void:
