@@ -2,17 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlx1ii3oc506a"
-path="res://.godot/imported/float.svg-58de57c8d804c7f84f036ba899c7c53e.ctex"
+uid="uid://c4oqey1ecmam0"
+path="res://.godot/imported/float.svg-c1e8f7cc6be459b20b63b0c2066fd603.ctex"
 metadata={
-"has_editor_variant": true,
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/icons/float.svg"
-dest_files=["res://.godot/imported/float.svg-58de57c8d804c7f84f036ba899c7c53e.ctex"]
+source_file="res://addons/celest_dialogue_nodes/icons/float.svg"
+dest_files=["res://.godot/imported/float.svg-c1e8f7cc6be459b20b63b0c2066fd603.ctex"]
 
 [params]
 
@@ -40,5 +39,5 @@ process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
 svg/scale=1.0
-editor/scale_with_editor_scale=true
-editor/convert_colors_with_editor_theme=true
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

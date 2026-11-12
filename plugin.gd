@@ -2,11 +2,11 @@
 extends EditorPlugin
 
 
-const EditorScene := preload('res://addons/dialogue_nodes/Editor.tscn')
-const DialogueBoxScene := preload('res://addons/dialogue_nodes/objects/DialogueBox.gd')
-const DialogueBubbleScene := preload('res://addons/dialogue_nodes/objects/DialogueBubble.gd')
-const DialogueBoxIcon := preload('res://addons/dialogue_nodes/icons/DialogueBox.svg')
-const DialogueBubbleIcon := preload('res://addons/dialogue_nodes/icons/DialogueBubble.svg')
+const EditorScene := preload('res://addons/celest_dialogue_nodes/Editor.tscn')
+const DialogueBoxScene := preload('res://addons/celest_dialogue_nodes/objects/DialogueBox.gd')
+const DialogueBubbleScene := preload('res://addons/celest_dialogue_nodes/objects/DialogueBubble.gd')
+const DialogueBoxIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBox.svg')
+const DialogueBubbleIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBubble.svg')
 
 var editor: Control
 
@@ -24,12 +24,12 @@ func _enter_tree() -> void:
 	
 	# add dialogue box and bubble nodes
 	add_custom_type(
-		'DialogueBox',
+		'CelestDialogueBox',
 		'Panel',
 		DialogueBoxScene,
 		DialogueBoxIcon)
 	add_custom_type(
-		'DialogueBubble',
+		'CelestDialogueBubble',
 		'RichTextLabel',
 		DialogueBubbleScene,
 		DialogueBubbleIcon
@@ -43,7 +43,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(editor):
 		editor.queue_free()
 	
-	remove_custom_type('DialogueBox')
+	remove_custom_type('CelestDialogueBox')
+	remove_custom_type('CelestDialogueBubble')
 	
 	print_debug('Plugin Disabled')
 
@@ -58,19 +59,19 @@ func _make_visible(visible) -> void:
 
 
 func _get_plugin_name() -> String:
-	return 'Dialogue'
+	return 'Celest Dialogue'
 
 
 func _get_plugin_icon() -> Texture2D:
-	return preload('res://addons/dialogue_nodes/icons/Dialogue.svg')
+	return preload('res://addons/celest_dialogue_nodes/icons/Dialogue.svg')
 
 
 func _handles(object) -> bool:
-	return object is DialogueData
+	return object is CelestDialogueData
 
 
 func _edit(object) -> void:
-	if object is DialogueData and is_instance_valid(editor):
+	if object is CelestDialogueData and is_instance_valid(editor):
 		editor.files.open_file(object.resource_path)
 
 

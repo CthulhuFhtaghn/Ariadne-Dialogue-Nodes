@@ -7,7 +7,7 @@ signal modified
 @onready var var_container := $ScrollContainer/VBoxContainer
 
 var undo_redo: EditorUndoRedoManager
-var variable_item_scene := preload('res://addons/dialogue_nodes/editor/VariableItem.tscn')
+var variable_item_scene := preload('res://addons/celest_dialogue_nodes/editor/VariableItem.tscn')
 
 
 func get_data() -> Dictionary:

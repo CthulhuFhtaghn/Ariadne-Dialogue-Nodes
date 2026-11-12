@@ -1,20 +1,20 @@
-[gd_scene format=3 uid="uid://bqscglixmr4bd"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://cqgf3n60ju4vf" path="res://addons/dialogue_nodes/editor/editor.gd" id="1_3rdab"]
-[ext_resource type="Script" uid="uid://siwktbrhha2i" path="res://addons/dialogue_nodes/editor/characters.gd" id="1_k6kh1"]
-[ext_resource type="Texture2D" uid="uid://cf5ef41yo6jl6" path="res://addons/dialogue_nodes/icons/Reload.svg" id="2_1rash"]
-[ext_resource type="Script" uid="uid://c3kme403w553h" path="res://addons/dialogue_nodes/editor/files.gd" id="2_7c672"]
-[ext_resource type="Texture2D" uid="uid://buayifvickq2l" path="res://addons/dialogue_nodes/icons/Folder.svg" id="3_lyina"]
-[ext_resource type="Texture2D" uid="uid://cc1ufhyvste6m" path="res://addons/dialogue_nodes/icons/Forward.svg" id="5_x76rf"]
-[ext_resource type="Texture2D" uid="uid://bnlg07ckbg0w" path="res://addons/dialogue_nodes/icons/Back.svg" id="6_onucw"]
-[ext_resource type="FontFile" uid="uid://dv4rnn0ml62q3" path="res://addons/dialogue_nodes/themes/Poppins-Bold.ttf" id="8_bfbn1"]
-[ext_resource type="Script" uid="uid://by8fmhpldj46a" path="res://addons/dialogue_nodes/objects/DialogueBox.gd" id="8_njjsn"]
-[ext_resource type="FontFile" uid="uid://bhtf12vvs2yjq" path="res://addons/dialogue_nodes/themes/Poppins-BoldItalic.ttf" id="9_wsvtm"]
-[ext_resource type="FontFile" uid="uid://bcg26eik2m2o8" path="res://addons/dialogue_nodes/themes/Poppins-Italic.ttf" id="10_ffgcm"]
-[ext_resource type="FontFile" uid="uid://b1bq3eoec0j1b" path="res://addons/dialogue_nodes/themes/Poppins-Regular.ttf" id="11_4inri"]
-[ext_resource type="Script" uid="uid://bsoctnc26xumr" path="res://addons/dialogue_nodes/objects/bbcodeMatrix.gd" id="11_8juv3"]
-[ext_resource type="Script" uid="uid://m31i3axecagx" path="res://addons/dialogue_nodes/objects/bbcodeWait.gd" id="12_c8yxi"]
-[ext_resource type="Script" uid="uid://blmdt7v8bd0nl" path="res://addons/dialogue_nodes/objects/bbcodeGhost.gd" id="13_debg3"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/editor.gd" id="1_3rdab"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/characters.gd" id="1_k6kh1"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Reload.svg" id="2_1rash"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/files.gd" id="2_7c672"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Folder.svg" id="3_lyina"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Forward.svg" id="5_x76rf"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Back.svg" id="6_onucw"]
+[ext_resource type="FontFile" path="res://addons/celest_dialogue_nodes/themes/Poppins-Bold.ttf" id="8_bfbn1"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/objects/DialogueBox.gd" id="8_njjsn"]
+[ext_resource type="FontFile" path="res://addons/celest_dialogue_nodes/themes/Poppins-BoldItalic.ttf" id="9_wsvtm"]
+[ext_resource type="FontFile" path="res://addons/celest_dialogue_nodes/themes/Poppins-Italic.ttf" id="10_ffgcm"]
+[ext_resource type="FontFile" path="res://addons/celest_dialogue_nodes/themes/Poppins-Regular.ttf" id="11_4inri"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/objects/bbcodeMatrix.gd" id="11_8juv3"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/objects/bbcodeWait.gd" id="12_c8yxi"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/objects/bbcodeGhost.gd" id="13_debg3"]
 
 [sub_resource type="Theme" id="Theme_iaxpe"]
 default_font = ExtResource("8_bfbn1")
@@ -188,31 +188,27 @@ editor_path = NodePath("../../../../..")
 layout_mode = 2
 text = "Characters"
 
-[node name="HBoxContainer" type="HBoxContainer" parent="Main/Workspace/SidePanel/Data/Characters" unique_id=773309076]
+[node name="CharacterItems" type="ItemList" parent="Main/Workspace/SidePanel/Data/Characters"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+select_mode = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Main/Workspace/SidePanel/Data/Characters"]
 layout_mode = 2
 
-[node name="ResetButton" type="Button" parent="Main/Workspace/SidePanel/Data/Characters/HBoxContainer" unique_id=2119500777]
-visible = false
+[node name="Add" type="Button" parent="Main/Workspace/SidePanel/Data/Characters/Buttons"]
 layout_mode = 2
-icon = ExtResource("2_1rash")
-flat = true
+text = "Add characters"
 
-[node name="FilePath" type="TextEdit" parent="Main/Workspace/SidePanel/Data/Characters/HBoxContainer" unique_id=1014303665]
+[node name="Remove" type="Button" parent="Main/Workspace/SidePanel/Data/Characters/Buttons"]
 layout_mode = 2
-size_flags_horizontal = 3
-scroll_fit_content_height = true
+text = "Remove"
 
-[node name="LoadButton" type="Button" parent="Main/Workspace/SidePanel/Data/Characters/HBoxContainer" unique_id=985693032]
-layout_mode = 2
-icon = ExtResource("3_lyina")
-
-[node name="OpenDialog" type="FileDialog" parent="Main/Workspace/SidePanel/Data/Characters" unique_id=1820127758]
-title = "Open a File"
-initial_position = 1
+[node name="OpenDialog" type="FileDialog" parent="Main/Workspace/SidePanel/Data/Characters"]
+title = "Select character resources"
 size = Vector2i(600, 400)
-ok_button_text = "Open"
-file_mode = 0
-filters = PackedStringArray("*.tres; CharacterList resource")
+file_mode = 1
+filters = PackedStringArray("*.tres, *.res; Character resources")
 
 [node name="Statusbar" type="HBoxContainer" parent="Main" unique_id=1048095969]
 custom_minimum_size = Vector2(0, 38)
@@ -274,10 +270,10 @@ custom_effects = Array[RichTextEffect]([SubResource("RichTextEffect_ogokn"), Sub
 [connection signal="file_selected" from="Main/Workspace/SidePanel/Files/SaveDialog" to="Main/Workspace/SidePanel/Files" method="save_as"]
 [connection signal="canceled" from="Main/Workspace/SidePanel/Files/ConfirmationDialog" to="Main/Workspace/SidePanel/Files" method="_on_confirm_dialog_canceled"]
 [connection signal="custom_action" from="Main/Workspace/SidePanel/Files/ConfirmationDialog" to="Main/Workspace/SidePanel/Files" method="_on_confirm_dialog_action"]
-[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Characters/HBoxContainer/ResetButton" to="Main/Workspace/SidePanel/Data/Characters" method="_on_reset_button_pressed"]
-[connection signal="text_changed" from="Main/Workspace/SidePanel/Data/Characters/HBoxContainer/FilePath" to="Main/Workspace/SidePanel/Data/Characters" method="_on_file_path_text_changed"]
-[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Characters/HBoxContainer/LoadButton" to="Main/Workspace/SidePanel/Data/Characters" method="_on_load_button_pressed"]
-[connection signal="file_selected" from="Main/Workspace/SidePanel/Data/Characters/OpenDialog" to="Main/Workspace/SidePanel/Data/Characters" method="_on_file_selected"]
 [connection signal="pressed" from="Main/Statusbar/PanelToggle" to="." method="_on_files_toggle_button_pressed"]
 [connection signal="pressed" from="Main/Statusbar/VersionNumber" to="." method="_on_version_number_pressed"]
 [connection signal="gui_input" from="DialogueBackground" to="." method="_on_dialogue_background_input"]
+
+[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Characters/Buttons/Add" to="Main/Workspace/SidePanel/Data/Characters" method="_on_load_button_pressed"]
+[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Characters/Buttons/Remove" to="Main/Workspace/SidePanel/Data/Characters" method="_on_remove_pressed"]
+[connection signal="files_selected" from="Main/Workspace/SidePanel/Data/Characters/OpenDialog" to="Main/Workspace/SidePanel/Data/Characters" method="_on_files_selected"]

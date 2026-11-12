@@ -1,6 +1,6 @@
-## Data for processing dialogue through a [param DialogueParser].
-@icon('res://addons/dialogue_nodes/icons/Dialogue.svg')
-class_name DialogueData
+## Data for processing dialogue through a [param CelestDialogueParser].
+@icon('res://addons/celest_dialogue_nodes/icons/Dialogue.svg')
+class_name CelestDialogueData
 extends Resource
 
 ## Contains the start IDs as keys and their respective node name as values.
@@ -14,5 +14,5 @@ extends Resource
 @export var variables: Dictionary = {}
 ## Contains the node names of all the nodes not connected to a dialogue tree
 @export var strays: Array[String] = []
-## Path to the [param CharacterList] resource file.
-@export var characters := ''
+## Characters available to this dialogue.
+@export var characters: Array[CelestCharacter] = []

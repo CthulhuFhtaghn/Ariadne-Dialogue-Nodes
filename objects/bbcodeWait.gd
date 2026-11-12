@@ -1,6 +1,6 @@
 @tool
 extends RichTextEffect
-class_name RichTextWait
+class_name CelestRichTextWait
 
 
 signal wait_finished

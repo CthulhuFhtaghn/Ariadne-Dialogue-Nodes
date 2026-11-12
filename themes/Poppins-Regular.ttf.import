@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b1bq3eoec0j1b"
-path="res://.godot/imported/Poppins-Regular.ttf-7fbf07dc3f467f054ab7d44277da14ef.fontdata"
+uid="uid://e4m7yt4hd2p1"
+path="res://.godot/imported/Poppins-Regular.ttf-8c610dd98e6ded495ee4a46e6d792a7a.fontdata"
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/themes/Poppins-Regular.ttf"
-dest_files=["res://.godot/imported/Poppins-Regular.ttf-7fbf07dc3f467f054ab7d44277da14ef.fontdata"]
+source_file="res://addons/celest_dialogue_nodes/themes/Poppins-Regular.ttf"
+dest_files=["res://.godot/imported/Poppins-Regular.ttf-8c610dd98e6ded495ee4a46e6d792a7a.fontdata"]
 
 [params]
 
@@ -23,7 +23,7 @@ allow_system_fallback=true
 force_autohinter=false
 modulate_color_glyphs=false
 hinting=1
-subpixel_positioning=1
+subpixel_positioning=4
 keep_rounding_remainders=true
 oversampling=0.0
 Fallbacks=null

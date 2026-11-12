@@ -3,22 +3,22 @@ extends GraphEdit
 
 
 signal modified
-signal characters_updated(character_list: Array[Character])
+signal characters_updated(character_list: Array[CelestCharacter])
 signal run_requested(start_node_idx: int)
 
 @export var NodeScenes: Array[PackedScene] = [
-	preload('res://addons/dialogue_nodes/nodes/StartNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/DialogueNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/CommentNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/SignalNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/SetNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/ConditionNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/NestNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/ForkNode.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/GraphFrame.tscn'),
-	preload('res://addons/dialogue_nodes/nodes/NamedSignalNode.tscn')
+	preload('res://addons/celest_dialogue_nodes/nodes/StartNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/DialogueNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/CommentNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/SignalNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/SetNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/ConditionNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/NestNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/ForkNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/GraphFrame.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/NamedSignalNode.tscn')
 ]
-@export var detach_icon: Texture2D = preload('res://addons/dialogue_nodes/icons/ExternalLink.svg')
+@export var detach_icon: Texture2D = preload('res://addons/celest_dialogue_nodes/icons/ExternalLink.svg')
 
 @onready var popup_menu := $PopupMenu
 
@@ -30,7 +30,7 @@ var cursor_pos := Vector2.ZERO
 var selected_nodes := []
 var request_node := ''
 var request_port := -1
-var last_character_list: Array[Character] = []
+var last_character_list: Array[CelestCharacter] = []
 
 var editor_settings: EditorSettings
 var base_color: Color
@@ -49,8 +49,8 @@ func _input(_event) -> void:
 		request_port = -1
 
 
-func get_data() -> DialogueData:
-	var data := DialogueData.new()
+func get_data() -> CelestDialogueData:
+	var data := CelestDialogueData.new()
 	
 	# get start nodes and their trees
 	for start in starts:
@@ -68,7 +68,7 @@ func get_data() -> DialogueData:
 	return data
 
 
-func load_data(data: DialogueData) -> void:
+func load_data(data: CelestDialogueData) -> void:
 	# clear graph
 	clear_connections()
 	for node in get_children():
@@ -503,7 +503,7 @@ func _on_connection_shift_request(from_node: String, old_port: int, new_port: in
 	connect_node(from_node, new_port, connections[0]['to_node'], connections[0]['to_port'])
 
 
-func _on_characters_updated(character_list: Array[Character]) -> void:
+func _on_characters_updated(character_list: Array[CelestCharacter]) -> void:
 	if not is_inside_tree(): return
 	
 	last_character_list = character_list

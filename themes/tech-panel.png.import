@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chlrr8yycrchc"
-path="res://.godot/imported/tech-panel.png-df322ff8d4cdd09b72b66fe562c48ecd.ctex"
+uid="uid://c3dbp6irse2o8"
+path="res://.godot/imported/tech-panel.png-7f2abe47498934b4b080638113a13f7f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/themes/tech-panel.png"
-dest_files=["res://.godot/imported/tech-panel.png-df322ff8d4cdd09b72b66fe562c48ecd.ctex"]
+source_file="res://addons/celest_dialogue_nodes/themes/tech-panel.png"
+dest_files=["res://.godot/imported/tech-panel.png-7f2abe47498934b4b080638113a13f7f.ctex"]
 
 [params]
 

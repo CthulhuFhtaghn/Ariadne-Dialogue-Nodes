@@ -35,7 +35,7 @@ func _ready() -> void:
 	dialogue_box.dialogue_ended.connect(_on_dialogue_ended)
 	
 	var config := ConfigFile.new()
-	config.load('res://addons/dialogue_nodes/plugin.cfg')
+	config.load('res://addons/celest_dialogue_nodes/plugin.cfg')
 	version_number.text = config.get_value('plugin', 'version')
 
 
@@ -43,7 +43,7 @@ func run_tree(start_node_idx: int) -> void:
 	if not is_instance_valid(graph): return
 	
 	var start_node := graph.get_node(NodePath(graph.starts[start_node_idx]))
-	var data := DialogueData.new()
+	var data := CelestDialogueData.new()
 	data = start_node.tree_to_data(graph, data)
 	data.characters = characters.get_data()
 	data.variables = variables.get_data()
@@ -160,3 +160,4 @@ func _on_dialogue_ended() -> void:
 
 	if _debug:
 		print('Dialogue ended')
+

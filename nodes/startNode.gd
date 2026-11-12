@@ -32,7 +32,7 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 
 
 ## convert graph/tree from this node to data
-func tree_to_data(graph: GraphEdit, data := DialogueData.new(), node: GraphNode = self) -> DialogueData:
+func tree_to_data(graph: GraphEdit, data := CelestDialogueData.new(), node: GraphNode = self) -> CelestDialogueData:
 	var next_nodes: Array = graph.get_connections(node.name)
 	
 	# setup
@@ -60,7 +60,7 @@ func tree_to_data(graph: GraphEdit, data := DialogueData.new(), node: GraphNode 
 
 
 ## create tree on this node from the given data
-func data_to_tree(graph: GraphEdit, data: DialogueData, node_name := name) -> void:
+func data_to_tree(graph: GraphEdit, data: CelestDialogueData, node_name := name) -> void:
 	var next_nodes := []
 	
 	# setup and end

@@ -1,11 +1,11 @@
-[gd_scene load_steps=7 format=3 uid="uid://cwpppcdavkgcq"]
+[gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://addons/dialogue_nodes/editor/variableItem.gd" id="1_o70cd"]
-[ext_resource type="Texture2D" uid="uid://dmqyuf4427yvx" path="res://addons/dialogue_nodes/icons/String.svg" id="2_7c0mf"]
-[ext_resource type="Texture2D" uid="uid://b8o81rn8q8a43" path="res://addons/dialogue_nodes/icons/Remove.svg" id="2_uy2mf"]
-[ext_resource type="Texture2D" uid="uid://kp1pbk80apuh" path="res://addons/dialogue_nodes/icons/int.svg" id="3_o0u21"]
-[ext_resource type="Texture2D" uid="uid://dlx1ii3oc506a" path="res://addons/dialogue_nodes/icons/float.svg" id="4_xgufq"]
-[ext_resource type="Texture2D" uid="uid://bvx0t8yu4vne8" path="res://addons/dialogue_nodes/icons/bool.svg" id="5_fyv4x"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/variableItem.gd" id="1_o70cd"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/String.svg" id="2_7c0mf"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Remove.svg" id="2_uy2mf"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/int.svg" id="3_o0u21"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/float.svg" id="4_xgufq"]
+[ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/bool.svg" id="5_fyv4x"]
 
 [node name="Variable0" type="HBoxContainer"]
 offset_right = 320.0

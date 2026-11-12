@@ -1,6 +1,6 @@
 @tool
 extends RichTextEffect
-class_name RichTextGhost
+class_name CelestRichTextGhost
 
 var bbcode := 'ghost'
 

@@ -1,14 +1,14 @@
 @tool
-## A parser for reading and processing [param DialogueData] files
-@icon('res://addons/dialogue_nodes/icons/DialogueParser.svg')
-class_name DialogueParser
+## A parser for reading and processing [param CelestDialogueData] files
+@icon('res://addons/celest_dialogue_nodes/icons/DialogueParser.svg')
+class_name CelestDialogueParser
 extends Node
 # TODO : Fix [wait] bbcode
 
 ## Triggered when a dialogue has started. Passes [param id] of the dialogue tree as defined in the StartNode.
 signal dialogue_started(id: String)
 ## Triggered when a single dialogue block has been processed.
-## Passes [param speaker] which can be a [String] or a [param Character] resource, a [param dialogue] containing the text to be displayed
+## Passes [param speaker] which can be a [String] or a [param CelestCharacter] resource, a [param dialogue] containing the text to be displayed
 ## and an [param options] list containing the texts for each option.
 signal dialogue_processed(speaker: Variant, dialogue: String, options: Array[String])
 ## Triggered when an option is selected
@@ -24,35 +24,35 @@ signal variable_changed(variable_name: String, value)
 ## Triggered when a dialogue tree has ended processing and reached the end of the dialogue.
 signal dialogue_ended
 
-## Contains the [param DialogueData] resource created using the Dialogue Nodes editor. It may contain nested [param DialogueData] when processing a [param NestNode].[br]
+## Contains the [param CelestDialogueData] resource created using the Dialogue Nodes editor. It may contain nested [param CelestDialogueData] when processing a [param NestNode].[br]
 ## Note: Only use [member load_data] or [member set_data] to set its value.
-@export var data: DialogueData
+@export var data: CelestDialogueData
 ## Skip condition checks when processing options in the current dialog.
 @export var skip_options_condition_checks := false
 
-## Contains the variable data from the [param DialogueData] parsed in an easy to access dictionary.[br]
+## Contains the variable data from the [param CelestDialogueData] parsed in an easy to access dictionary.[br]
 ## Example: [code]{ "COINS": 10, "NAME": "Obama", "ALIVE": true }[/code]
 var variables: Dictionary
-## Contains all the [param Character] resources loaded from the path in the [member data].
-var characters: Array[Character]
+## Contains all the [param CelestCharacter] resources loaded from the path in the [member data].
+var characters: Array[CelestCharacter]
 
 var _running := false
 var _option_links := []
-var _data: Array[DialogueData] = []
+var _data: Array[CelestDialogueData] = []
 var _characters: Array[Array] = []
 var _nest_links: Array[String] = []
 
 
-## Loads the [param DialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
+## Loads the [param CelestDialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
 func load_data(path: String) -> void:
 	if not path.ends_with('.tres'): return
 	var new_data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE)
-	if not new_data is DialogueData: return
+	if not new_data is CelestDialogueData: return
 	set_data(new_data)
 
 
 ## Setter for [member data].
-func set_data(new_data: DialogueData) -> void:
+func set_data(new_data: CelestDialogueData) -> void:
 	# TODO : find out why empty data is being sent when adding file from inspector
 	data = new_data
 	_data.clear()
@@ -67,10 +67,7 @@ func set_data(new_data: DialogueData) -> void:
 		for var_name in data.variables:
 			variables[var_name] = data.variables[var_name].value
 	
-	if data.characters.ends_with('.tres'):
-		var character_list = ResourceLoader.load(data.characters, '', ResourceLoader.CACHE_MODE_IGNORE)
-		if character_list is CharacterList:
-			characters = character_list.characters
+	characters = data.characters.duplicate()
 
 
 ## Starts processing the dialogue data set in [member data], starting with the Start Node with its ID set to [param start_id].
@@ -106,7 +103,7 @@ func select_option(idx: int) -> void:
 	_proceed(_option_links[idx])
 
 
-## Returns [code]true[/code] if the [DialogueParser] is processing a dialogue tree.
+## Returns [code]true[/code] if the [CelestDialogueParser] is processing a dialogue tree.
 func is_running() -> bool: return _running
 
 
@@ -150,7 +147,7 @@ func _process_start(dict: Dictionary) -> void:
 func _process_dialogue(dict: Dictionary) -> void:
 	var speaker = ''
 	
-	if dict.speaker is String:
+	if dict.speaker is CelestCharacter or dict.speaker is String:
 		speaker = dict.speaker
 	elif dict.speaker is int and characters.size() > 0 and dict.speaker < characters.size():
 		speaker = characters[dict.speaker]
@@ -313,8 +310,8 @@ func _process_nest(dict: Dictionary) -> void:
 		return
 	
 	var new_data := ResourceLoader.load(dict.file_path, '', ResourceLoader.CACHE_MODE_IGNORE)
-	if not new_data is DialogueData:
-		printerr('Invalid resource type: resource must be DialogueData')
+	if not new_data is CelestDialogueData:
+		printerr('Invalid resource type: resource must be CelestDialogueData')
 		_proceed(dict.link)
 		return
 	_data.push_back(data)
@@ -327,10 +324,7 @@ func _process_nest(dict: Dictionary) -> void:
 		variables[var_name] = data.variables[var_name].value
 	
 	characters.clear()
-	if data.characters.ends_with('.tres'):
-		var character_list = ResourceLoader.load(data.characters, '', ResourceLoader.CACHE_MODE_IGNORE)
-		if character_list is CharacterList:
-			characters = character_list.characters
+	characters = data.characters.duplicate()
 	
 	start(dict.start_id)
 

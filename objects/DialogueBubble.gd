@@ -1,15 +1,15 @@
 @tool
 ## A node for displaying branching dialogues, primarily created using the Dialogue Nodes editor.[br]
-## NOTE: This node is not good at handling long paragraphs of text. It is recommended to use [DialogueBox] instead, or create your custom implementation using [DialogueParser].
+## NOTE: This node is not good at handling long paragraphs of text. It is recommended to use [CelestDialogueBox] instead, or create your custom implementation using [CelestDialogueParser].
 ## @experimental
-class_name DialogueBubble
+class_name CelestDialogueBubble
 extends RichTextLabel
 
 
 ## Triggered when a dialogue has started. Passes [param id] of the dialogue tree as defined in the StartNode.
 signal dialogue_started(id: String)
 ## Triggered when a single dialogue block has been processed.
-## Passes [param speaker] which can be a [String] or a [param Character] resource, a [param dialogue] containing the text to be displayed
+## Passes [param speaker] which can be a [String] or a [param CelestCharacter] resource, a [param dialogue] containing the text to be displayed
 ## and an [param options] list containing the texts for each option.
 signal dialogue_processed(speaker: Variant, dialogue: String, options: Array[String])
 ## Triggered when an option is selected
@@ -26,8 +26,8 @@ signal variable_changed(variable_name: String, value)
 signal dialogue_ended
 
 @export_group('Data')
-## Contains the [param DialogueData] resource created using the Dialogue Nodes editor.
-@export var data: DialogueData :
+## Contains the [param CelestDialogueData] resource created using the Dialogue Nodes editor.
+@export var data: CelestDialogueData :
 	get:
 		return data
 	set(value):
@@ -47,12 +47,12 @@ signal dialogue_ended
 			follow_node = value
 		else:
 			printerr('Follow node must be of the type Node2D, Node3D or any of their sub classes.')
-## The speed at which the [DialogueBubble] moves towards the [member follow_node]'s location
+## The speed at which the [CelestDialogueBubble] moves towards the [member follow_node]'s location
 @export_range(1, 60) var smooth_follow := 10
-## The distance at which the [DialogueBubble] would be positioned from the [member follow_node].[br]
-## NOTE: The size of the [DialogueBubble] is also taken as a factor when calculating the distance.
+## The distance at which the [CelestDialogueBubble] would be positioned from the [member follow_node].[br]
+## NOTE: The size of the [CelestDialogueBubble] is also taken as a factor when calculating the distance.
 @export var bubble_offset := 72
-## The color of the tail of the [DialogueBubble].
+## The color of the tail of the [CelestDialogueBubble].
 @export var tail_color := Color('#222') :
 	set(value):
 		tail_color = value
@@ -75,9 +75,9 @@ signal dialogue_ended
 ## Custom RichTextEffects that can be used in the dialogue as bbcodes.[br]
 ## Example: [code][ghost]Spooky dialogue![/ghost][/code]
 @export var dialogue_custom_effects: Array[RichTextEffect] = [
-	RichTextWait.new(),
-	RichTextGhost.new(),
-	RichTextMatrix.new()
+	CelestRichTextWait.new(),
+	CelestRichTextGhost.new(),
+	CelestRichTextMatrix.new()
 	]
 
 @export_group('Options')
@@ -103,7 +103,7 @@ signal dialogue_ended
 		options_container.set_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		options_container.position.y = 32
 ## Icon displayed when no text options are available.
-@export var next_icon := preload('res://addons/dialogue_nodes/icons/Play.svg')
+@export var next_icon := preload('res://addons/celest_dialogue_nodes/icons/Play.svg')
 ## Skip condition checks when processing options in the current dialog.
 @export var skip_options_condition_checks := false :
 	set(value):
@@ -111,23 +111,23 @@ signal dialogue_ended
 		if _dialogue_parser:
 			_dialogue_parser.skip_options_condition_checks = value
 
-## Contains the variable data from the [param DialogueData] parsed in an easy to access dictionary.[br]
+## Contains the variable data from the [param CelestDialogueData] parsed in an easy to access dictionary.[br]
 ## Example: [code]{ "COINS": 10, "NAME": "Obama", "ALIVE": true }[/code]
 var variables: Dictionary
-## Contains all the [param Character] resources loaded from the path in the [member data].
-var characters: Array[Character]
+## Contains all the [param CelestCharacter] resources loaded from the path in the [member data].
+var characters: Array[CelestCharacter]
 ## The tail of the dialogue bubble.
 var tail: Polygon2D
-## Displays the name of the speaker in the [DialogueBox]. Access the speaker name by [code]DialogueBox.speaker_label.text[/code]. This value is automatically set while running a dialogue tree.
+## Displays the name of the speaker in the [CelestDialogueBox]. Access the speaker name by [code]CelestDialogueBox.speaker_label.text[/code]. This value is automatically set while running a dialogue tree.
 var speaker_label: Label
 ## Contains all the option buttons. The currently displayed options are visible while the rest are hidden. This value is automatically set while running a dialogue tree.
 var options_container: BoxContainer
 
-# [param DialogueParser] used for parsing the dialogue [member data].[br]
-# NOTE: Using [param DialogueParser] as a child instead of extending from it, because [DialogueBox] needs to extend from Panel.
-var _dialogue_parser: DialogueParser
+# [param CelestDialogueParser] used for parsing the dialogue [member data].[br]
+# NOTE: Using [param CelestDialogueParser] as a child instead of extending from it, because [CelestDialogueBox] needs to extend from Panel.
+var _dialogue_parser: CelestDialogueParser
 var _visible_on_screen_notifier: VisibleOnScreenNotifier3D
-var _wait_effect: RichTextWait
+var _wait_effect: CelestRichTextWait
 var _fade_tween: Tween
 var _running := false
 
@@ -149,7 +149,7 @@ func _enter_tree() -> void:
 			if not custom_effects.has(effect):
 				custom_effects.append(effect)
 		if not theme:
-			theme = load('res://addons/dialogue_nodes/themes/bubblyClean.theme')
+			theme = load('res://addons/celest_dialogue_nodes/themes/bubblyClean.theme')
 	
 	tail = Polygon2D.new()
 	add_child(tail)
@@ -179,7 +179,7 @@ func _enter_tree() -> void:
 	_visible_on_screen_notifier.screen_entered.connect(_on_screen_entered)
 	_visible_on_screen_notifier.screen_exited.connect(_on_screen_exited)
 	
-	_dialogue_parser = DialogueParser.new()
+	_dialogue_parser = CelestDialogueParser.new()
 	add_child(_dialogue_parser)
 	_dialogue_parser.data = data
 	variables = _dialogue_parser.variables
@@ -197,7 +197,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	for effect in custom_effects:
-		if effect is RichTextWait:
+		if effect is CelestRichTextWait:
 			_wait_effect = effect
 			_wait_effect.wait_finished.connect(_on_wait_finished)
 			break
@@ -279,7 +279,7 @@ func select_option(idx: int) -> void:
 	_dialogue_parser.select_option(idx)
 
 
-## Returns [code]true[/code] if the [DialogueBubble] is processing a dialogue tree.
+## Returns [code]true[/code] if the [CelestDialogueBubble] is processing a dialogue tree.
 func is_running() -> bool:
 	return _running
 
@@ -296,7 +296,7 @@ func _on_dialogue_started(id: String) -> void:
 func _on_dialogue_processed(speaker: Variant, dialogue: String, options: Array[String]) -> void:
 	# set speaker
 	speaker_label.text = ''
-	if speaker is Character:
+	if speaker is CelestCharacter:
 		speaker_label.text = speaker.name
 		speaker_label.modulate = speaker.color
 	elif speaker is String:

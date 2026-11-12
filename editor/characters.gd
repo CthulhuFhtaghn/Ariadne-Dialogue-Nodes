@@ -1,101 +1,53 @@
 @tool
-extends Control
-
+extends VBoxContainer
 
 signal modified
-signal characters_updated(character_list: Array[Character])
+signal characters_updated(character_list: Array[CelestCharacter])
 
 @export var editor_path: NodePath
+@onready var list: ItemList = $CharacterItems
+@onready var open_dialog: FileDialog = $OpenDialog
+var characters: Array[CelestCharacter] = []
 
-@onready var reset_button := $HBoxContainer/ResetButton
-@onready var file_path := $HBoxContainer/FilePath
-@onready var load_button := $HBoxContainer/LoadButton
-@onready var open_dialog := $OpenDialog
+func get_data() -> Array[CelestCharacter]:
+	return characters.duplicate()
 
-var editor: Control
-var last_file_path: String
-
-
-func _ready() -> void:
-	editor = get_node(editor_path)
-	reset_button.hide()
-
-
-func get_data() -> String:
-	return file_path.text
-
-
-func load_data(path: String) -> void:
-	if path == '':
-		reset_button.hide()
-	else:
-		reset_button.show()
-	
-	if path != file_path.text:
-		file_path.text = path
-	last_file_path = path
-	
-	var resource: Resource
-	var character_list: Array[Character] = []
-	if path.ends_with('.tres') and ResourceLoader.exists(path):
-		resource = ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_REPLACE)
-		if resource is CharacterList:
-			character_list = resource.characters
-	
-	characters_updated.emit(character_list)
-	
-	if editor._debug:
-		print('Character data set: ', path)
-		if path.ends_with('.tres'):
-			if resource is CharacterList:
-				print('Loaded characters:', resource.characters)
-			else:
-				printerr('Selected file is not a CharacterList resource')
-
-
-func _on_reset_button_pressed() -> void:
-	if not editor.undo_redo:
-		load_data('')
-		return
-	
-	var cur_path: String = file_path.text
-	editor.undo_redo.create_action('Reset character list path')
-	editor.undo_redo.add_do_method(self, 'load_data', '')
-	editor.undo_redo.add_do_method(self, '_on_modified')
-	editor.undo_redo.add_undo_method(self, '_on_modified')
-	editor.undo_redo.add_undo_method(self, 'load_data', cur_path)
-	editor.undo_redo.commit_action()
-
-
-func _on_file_path_text_changed() -> void:
-	if not editor.undo_redo:
-		load_data(file_path.text)
-		return
-	
-	editor.undo_redo.create_action('Set character list path')
-	editor.undo_redo.add_do_method(self, 'load_data', file_path.text)
-	editor.undo_redo.add_do_method(self, '_on_modified')
-	editor.undo_redo.add_undo_method(self, '_on_modified')
-	editor.undo_redo.add_undo_method(self, 'load_data', last_file_path)
-	editor.undo_redo.commit_action()
-
+func load_data(value: Array[CelestCharacter]) -> void:
+	characters = value.duplicate()
+	list.clear()
+	for character in characters:
+		list.add_item(character.name if character else "(missing character)")
+	characters_updated.emit(characters)
 
 func _on_load_button_pressed() -> void:
 	open_dialog.popup_centered()
 
+func _on_files_selected(paths: PackedStringArray) -> void:
+	var updated := characters.duplicate()
+	for path in paths:
+		var character = load(path)
+		if character is CelestCharacter and not updated.has(character):
+			updated.append(character)
+		elif not character is CelestCharacter:
+			printerr("Not a CelestCharacter resource: ", path)
+	_apply_change(updated)
 
-func _on_file_selected(path: String) -> void:
-	if not editor.undo_redo:
-		load_data(path)
+func _on_remove_pressed() -> void:
+	var updated := characters.duplicate()
+	var selected := list.get_selected_items()
+	for i in range(selected.size() - 1, -1, -1):
+		updated.remove_at(selected[i])
+	_apply_change(updated)
+
+func _apply_change(updated: Array[CelestCharacter]) -> void:
+	var editor := get_node_or_null(editor_path)
+	if not editor or not editor.undo_redo:
+		load_data(updated)
+		modified.emit()
 		return
-	
-	editor.undo_redo.create_action('Set character list path')
-	editor.undo_redo.add_do_method(self, 'load_data', path)
-	editor.undo_redo.add_do_method(self, '_on_modified')
-	editor.undo_redo.add_undo_method(self, '_on_modified')
-	editor.undo_redo.add_undo_method(self, 'load_data', file_path.text)
+	editor.undo_redo.create_action("Edit characters")
+	editor.undo_redo.add_do_method(self, "load_data", updated)
+	editor.undo_redo.add_do_method(self, "emit_signal", "modified")
+	editor.undo_redo.add_undo_method(self, "load_data", characters.duplicate())
+	editor.undo_redo.add_undo_method(self, "emit_signal", "modified")
 	editor.undo_redo.commit_action()
-
-
-func _on_modified() -> void:
-	modified.emit()

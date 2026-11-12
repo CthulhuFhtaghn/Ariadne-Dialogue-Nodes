@@ -2,17 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnlg07ckbg0w"
-path="res://.godot/imported/Back.svg-e2758897e824f72878a141959fd22cc9.ctex"
+uid="uid://dmrbqg0pl3jkq"
+path="res://.godot/imported/Back.svg-50036929da4a9ade09d59d326604176a.ctex"
 metadata={
-"has_editor_variant": true,
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/icons/Back.svg"
-dest_files=["res://.godot/imported/Back.svg-e2758897e824f72878a141959fd22cc9.ctex"]
+source_file="res://addons/celest_dialogue_nodes/icons/Back.svg"
+dest_files=["res://.godot/imported/Back.svg-50036929da4a9ade09d59d326604176a.ctex"]
 
 [params]
 
@@ -40,5 +39,5 @@ process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
 svg/scale=1.0
-editor/scale_with_editor_scale=true
-editor/convert_colors_with_editor_theme=true
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

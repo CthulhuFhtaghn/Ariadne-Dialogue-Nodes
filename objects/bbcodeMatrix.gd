@@ -1,6 +1,6 @@
 @tool
 extends RichTextEffect
-class_name RichTextMatrix
+class_name CelestRichTextMatrix
 
 # Syntax: [matrix clean=2.0 dirty=1.0 span=50][/matrix]
 

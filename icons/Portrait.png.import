@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnue0cdv2bqln"
-path="res://.godot/imported/Portrait.png-d05a71320d1bbc7960d1ab2012e4ff00.ctex"
+uid="uid://bd7doq34hixvr"
+path="res://.godot/imported/Portrait.png-473b05823eb9f546af9ba67a909f2f16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/icons/Portrait.png"
-dest_files=["res://.godot/imported/Portrait.png-d05a71320d1bbc7960d1ab2012e4ff00.ctex"]
+source_file="res://addons/celest_dialogue_nodes/icons/Portrait.png"
+dest_files=["res://.godot/imported/Portrait.png-473b05823eb9f546af9ba67a909f2f16.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bke2a7c3lgttv"
-path="res://.godot/imported/pixel-panel.png-aa47cecf5a15baee2d50c902dc61992c.ctex"
+uid="uid://dhcwo6e716on0"
+path="res://.godot/imported/pixel-panel.png-ee7df2dde73b3257b27bc44c9d2d0431.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/themes/pixel-panel.png"
-dest_files=["res://.godot/imported/pixel-panel.png-aa47cecf5a15baee2d50c902dc61992c.ctex"]
+source_file="res://addons/celest_dialogue_nodes/themes/pixel-panel.png"
+dest_files=["res://.godot/imported/pixel-panel.png-ee7df2dde73b3257b27bc44c9d2d0431.ctex"]
 
 [params]
 

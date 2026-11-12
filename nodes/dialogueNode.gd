@@ -22,9 +22,10 @@ signal connection_shift_request(from_node: String, old_port: int, new_port: int)
 var undo_redo: EditorUndoRedoManager
 var last_size := size
 var last_custom_speaker := ''
-var cur_speaker := -1
+var cur_speaker: CelestCharacter
+var character_list: Array[CelestCharacter] = []
 var last_dialogue := ''
-var OptionScene := preload('res://addons/dialogue_nodes/nodes/sub_nodes/DialogueNodeOption.tscn')
+var OptionScene := preload('res://addons/celest_dialogue_nodes/nodes/sub_nodes/DialogueNodeOption.tscn')
 var options: Array = []
 var empty_option: BoxContainer
 var first_option_index := -1
@@ -47,15 +48,8 @@ func _to_dict(graph: GraphEdit) -> Dictionary:
 	var dict := {}
 	var empty_condition: Array[Dictionary] = []
 	
-	if custom_speaker.visible:
-		custom_speaker.text = custom_speaker.text.replace('{', '').replace('}', '')
-		dict['speaker'] = custom_speaker.text
-	elif speaker.visible:
-		var speaker_idx := -1
-		if speaker.item_count > 0:
-			speaker_idx = cur_speaker
-		dict['speaker'] = speaker_idx
-	
+	dict['speaker'] = cur_speaker if cur_speaker else custom_speaker.text
+
 	dict['dialogue'] = dialogue.text
 	dict['size'] = size
 	
@@ -95,13 +89,13 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 	var next_nodes: Array[String] = []
 	
 	# set values
-	if dict['speaker'] is String:
+	if dict['speaker'] is CelestCharacter:
+		cur_speaker = dict['speaker']
+		_on_characters_updated(character_list)
+	elif dict['speaker'] is String:
 		custom_speaker.text = dict['speaker']
 		last_custom_speaker = custom_speaker.text
-	elif dict['speaker'] is int:
-		cur_speaker = dict['speaker']
-		character_toggle.set_pressed_no_signal(true)
-		toggle_speaker_input(true)
+
 	dialogue.text = dict['dialogue']
 	dialogue_expanded.text = dialogue.text
 	last_dialogue = dialogue.text
@@ -245,30 +239,30 @@ func _on_custom_speaker_timer_timeout() -> void:
 	undo_redo.commit_action()
 
 
-func _on_characters_updated(character_list: Array[Character]) -> void:
+func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
+	character_list = updated.duplicate()
 	speaker.clear()
-	
+	speaker.add_item("Custom speaker")
 	for character in character_list:
-		speaker.add_item(character.name)
-	
-	if character_list.size() > 0:
-		if cur_speaker > character_list.size():
-			cur_speaker = 0
-		speaker.select(cur_speaker)
-	else:
-		speaker.select(-1)
+		speaker.add_item(character.name if character else "(missing character)")
+	speaker.select(character_list.find(cur_speaker) + 1 if cur_speaker else 0)
 
+func set_speaker(character: CelestCharacter) -> void:
+	cur_speaker = character
+	speaker.select(character_list.find(character) + 1 if character else 0)
+	custom_speaker.editable = character == null
 
 func _on_speaker_selected(idx: int) -> void:
-	if not undo_redo: return
-	
+	var character: CelestCharacter = character_list[idx - 1] if idx > 0 else null
+	if not undo_redo:
+		set_speaker(character)
+		modified.emit()
+		return
 	undo_redo.create_action('Set speaker')
-	undo_redo.add_do_property(self, 'cur_speaker', idx)
-	undo_redo.add_do_method(speaker, 'select', idx)
+	undo_redo.add_do_method(self, 'set_speaker', character)
 	undo_redo.add_do_method(self, '_on_modified')
+	undo_redo.add_undo_method(self, 'set_speaker', cur_speaker)
 	undo_redo.add_undo_method(self, '_on_modified')
-	undo_redo.add_undo_property(self, 'cur_speaker', cur_speaker)
-	undo_redo.add_undo_method(speaker, 'select', cur_speaker)
 	undo_redo.commit_action()
 
 

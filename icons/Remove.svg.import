@@ -2,17 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8o81rn8q8a43"
-path="res://.godot/imported/Remove.svg-f0b072a8e4d792b2f450c7ed7f315b2d.ctex"
+uid="uid://85jnxpw2on5q"
+path="res://.godot/imported/Remove.svg-7d1fb0938286a636859c61562956f91f.ctex"
 metadata={
-"has_editor_variant": true,
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dialogue_nodes/icons/Remove.svg"
-dest_files=["res://.godot/imported/Remove.svg-f0b072a8e4d792b2f450c7ed7f315b2d.ctex"]
+source_file="res://addons/celest_dialogue_nodes/icons/Remove.svg"
+dest_files=["res://.godot/imported/Remove.svg-7d1fb0938286a636859c61562956f91f.ctex"]
 
 [params]
 
@@ -40,5 +39,5 @@ process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
 svg/scale=1.0
-editor/scale_with_editor_scale=true
-editor/convert_colors_with_editor_theme=true
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

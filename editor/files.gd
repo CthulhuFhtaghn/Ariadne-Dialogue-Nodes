@@ -15,10 +15,10 @@ signal file_switched
 @onready var open_dialog := $OpenDialog
 @onready var confirm_dialog := $ConfirmationDialog
 
-const VariablesScene := preload('res://addons/dialogue_nodes/editor/Variables.tscn')
-const GraphScene := preload('res://addons/dialogue_nodes/editor/Graph.tscn')
+const VariablesScene := preload('res://addons/celest_dialogue_nodes/editor/Variables.tscn')
+const GraphScene := preload('res://addons/celest_dialogue_nodes/editor/Graph.tscn')
 
-var file_icon := preload('res://addons/dialogue_nodes/icons/Script.svg')
+var file_icon := preload('res://addons/celest_dialogue_nodes/icons/Script.svg')
 var cur_idx := -1
 var deletion_queue := []
 
@@ -32,7 +32,7 @@ func _ready() -> void:
 	data_container.get_node('Characters').modified.connect(_on_data_modified)
 
 
-func create_entry(file_name: String, path: String, data: DialogueData) -> void:
+func create_entry(file_name: String, path: String, data: CelestDialogueData) -> void:
 	var new_idx: int = item_count
 	
 	# check if the file is already loaded
@@ -101,7 +101,7 @@ func show_dir(idx: int) -> void:
 
 func new_file(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
-	var data := DialogueData.new()
+	var data := CelestDialogueData.new()
 	
 	# create entry for file
 	create_entry(file_name, path, data)
@@ -116,7 +116,7 @@ func new_file(path: String) -> void:
 func open_file(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
 	var data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE)
-	if not data is DialogueData:
+	if not data is CelestDialogueData:
 		printerr('File is not supported!')
 		return
 	
@@ -132,7 +132,7 @@ func save_file(idx := cur_idx) -> void:
 	
 	var metadata := get_item_metadata(idx)
 	
-	var data: DialogueData = metadata['graph'].get_data()
+	var data: CelestDialogueData = metadata['graph'].get_data()
 	if idx == cur_idx:
 		data.characters = data_container.get_node('Characters').get_data()
 	else:
@@ -157,7 +157,7 @@ func save_as(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
 	var metadata := get_item_metadata(cur_idx)
 	
-	var data: DialogueData = metadata['graph'].get_data()
+	var data: CelestDialogueData = metadata['graph'].get_data()
 	data.characters = data_container.get_node('Characters').get_data()
 	data.variables = metadata['variables'].get_data()
 	
