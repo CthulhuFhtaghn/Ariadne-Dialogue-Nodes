@@ -182,33 +182,11 @@ size_flags_vertical = 3
 [node name="Characters" type="VBoxContainer" parent="Main/Workspace/SidePanel/Data" unique_id=601208980]
 layout_mode = 2
 script = ExtResource("1_k6kh1")
-editor_path = NodePath("../../../../..")
 
-[node name="Title" type="Label" parent="Main/Workspace/SidePanel/Data/Characters" unique_id=109237675]
+[node name="Inspector" type="EditorInspector" parent="Main/Workspace/SidePanel/Data/Characters"]
+custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
-text = "Characters"
-
-[node name="CharacterItems" type="ItemList" parent="Main/Workspace/SidePanel/Data/Characters"]
-custom_minimum_size = Vector2(0, 120)
-layout_mode = 2
-select_mode = 1
-
-[node name="Buttons" type="HBoxContainer" parent="Main/Workspace/SidePanel/Data/Characters"]
-layout_mode = 2
-
-[node name="Add" type="Button" parent="Main/Workspace/SidePanel/Data/Characters/Buttons"]
-layout_mode = 2
-text = "Add characters"
-
-[node name="Remove" type="Button" parent="Main/Workspace/SidePanel/Data/Characters/Buttons"]
-layout_mode = 2
-text = "Remove"
-
-[node name="OpenDialog" type="FileDialog" parent="Main/Workspace/SidePanel/Data/Characters"]
-title = "Select character resources"
-size = Vector2i(600, 400)
-file_mode = 1
-filters = PackedStringArray("*.tres, *.res; Character resources")
+size_flags_vertical = 3
 
 [node name="Statusbar" type="HBoxContainer" parent="Main" unique_id=1048095969]
 custom_minimum_size = Vector2(0, 38)
@@ -273,7 +251,3 @@ custom_effects = Array[RichTextEffect]([SubResource("RichTextEffect_ogokn"), Sub
 [connection signal="pressed" from="Main/Statusbar/PanelToggle" to="." method="_on_files_toggle_button_pressed"]
 [connection signal="pressed" from="Main/Statusbar/VersionNumber" to="." method="_on_version_number_pressed"]
 [connection signal="gui_input" from="DialogueBackground" to="." method="_on_dialogue_background_input"]
-
-[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Characters/Buttons/Add" to="Main/Workspace/SidePanel/Data/Characters" method="_on_load_button_pressed"]
-[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Characters/Buttons/Remove" to="Main/Workspace/SidePanel/Data/Characters" method="_on_remove_pressed"]
-[connection signal="files_selected" from="Main/Workspace/SidePanel/Data/Characters/OpenDialog" to="Main/Workspace/SidePanel/Data/Characters" method="_on_files_selected"]

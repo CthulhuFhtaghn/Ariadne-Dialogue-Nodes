@@ -1,8 +1,18 @@
+@tool
 @icon('res://addons/celest_dialogue_nodes/icons/Character.svg')
 ## The data for a speaker in a dialogue.
 class_name CelestCharacter
 extends Resource
 
-@export var name: String = ''
-@export var image: Texture2D
-@export var color: Color = Color.WHITE
+@export var name: String = '':
+	set(value):
+		name = value
+		emit_changed()
+@export var image: Texture2D:
+	set(value):
+		image = value
+		emit_changed()
+@export var color: Color = Color.WHITE:
+	set(value):
+		color = value
+		emit_changed()
