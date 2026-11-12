@@ -4,9 +4,9 @@ extends GraphNode
 
 signal modified
 
-@onready var path: LineEdit = $BoxContainer/FilePath
+@onready var path: LineEdit = $Body/BoxContainer/FilePath
 @onready var file_path: String = path.text
-@onready var ID: LineEdit = $ID
+@onready var ID: LineEdit = $Body/ID
 @onready var start_id: String = ID.text
 @onready var open_dialog: FileDialog = $OpenDialog
 @onready var path_timer: Timer = $PathTimer

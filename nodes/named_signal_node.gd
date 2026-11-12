@@ -3,8 +3,8 @@ extends GraphNode
 
 signal modified
 
-@onready var signal_name_edit: LineEdit = $SignalName
-@onready var value_edit: LineEdit = $Value
+@onready var signal_name_edit: LineEdit = $Body/SignalName
+@onready var value_edit: LineEdit = $Body/Value
 
 var undo_redo: EditorUndoRedoManager
 var last_values := {'signal_name': '', 'value': ''}

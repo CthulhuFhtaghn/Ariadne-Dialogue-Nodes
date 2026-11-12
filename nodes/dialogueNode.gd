@@ -34,7 +34,7 @@ var base_color: Color = Color.WHITE
 
 func _ready() -> void:
 	options.clear()
-	first_option_index = $AddOption.get_index() + 1
+	first_option_index = $Body.get_index() + 1
 	update_slots()
 	reset_size()
 
@@ -197,11 +197,11 @@ func remove_option(option: BoxContainer) -> void:
 
 
 func update_slots() -> void:
-	var main_row := $DialogueContainer.get_index()
+	var main_row := $Body.get_index()
 	set_slot(main_row, true, 0, base_color, options.is_empty(), 0, base_color)
 	for option in options:
 		set_slot(option.get_index(), false, 0, base_color, option.text != '', 0, base_color)
-	$AddOption.visible = options.is_empty()
+	$Body/AddOption.visible = options.is_empty()
 
 func _on_add_option_pressed() -> void:
 	var option := OptionScene.instantiate()

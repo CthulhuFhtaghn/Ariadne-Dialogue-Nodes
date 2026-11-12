@@ -59,11 +59,39 @@ func _refresh_output_icons() -> void:
 	for node in get_children():
 		if not node is GraphNode:
 			continue
+		_center_input_port(node)
 		for port in node.get_output_port_count():
 			var slot: int = node.get_output_port_slot(port)
 			var icon: Texture2D = ADD_PORT_ICON if get_connections(node.name, port).is_empty() else null
 			if node.get_slot_custom_icon_right(slot) != icon:
 				node.set_slot_custom_icon_right(slot, icon)
+
+
+func _center_input_port(node: GraphNode) -> void:
+	if node.get_input_port_count() != 1:
+		return
+	var old_slot := node.get_input_port_slot(0)
+	var best_slot := old_slot
+	var best_distance := INF
+	# Godot places slots on child rows, so choose the row nearest the visual
+	# centre of the node's content without merging branch output ports.
+	var target_y := (node.size.y + node.get_titlebar_hbox().size.y) * 0.5
+	for child in node.get_children():
+		if not child is Control or not child.visible or child.is_set_as_top_level():
+			continue
+		var center_y: float = child.position.y + child.size.y * 0.5
+		var distance: float = absf(center_y - target_y)
+		if distance < best_distance:
+			best_distance = distance
+			best_slot = child.get_index()
+	if best_slot == old_slot:
+		return
+	var port_type := node.get_slot_type_left(old_slot)
+	var port_color := node.get_slot_color_left(old_slot)
+	node.set_slot_enabled_left(old_slot, false)
+	node.set_slot_type_left(best_slot, port_type)
+	node.set_slot_color_left(best_slot, port_color)
+	node.set_slot_enabled_left(best_slot, true)
 
 
 func _input(event: InputEvent) -> void:
