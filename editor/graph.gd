@@ -23,6 +23,8 @@ signal run_requested(start_node_idx: int)
 @onready var popup_menu := $PopupMenu
 
 const _duplicate_offset := Vector2(20, 20)
+const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/Add.svg')
+var port_icon_timer := 0.0
 
 var undo_redo: EditorUndoRedoManager
 var starts: Array[String] = []
@@ -41,6 +43,24 @@ func _ready() -> void:
 	if not Engine.is_editor_hint(): return
 	editor_settings = EditorInterface.get_editor_settings()
 	editor_settings.settings_changed.connect(update_slots_color)
+
+
+func _process(delta: float) -> void:
+	port_icon_timer += delta
+	if port_icon_timer < 0.1:
+		return
+	port_icon_timer = 0.0
+	_refresh_output_icons()
+
+func _refresh_output_icons() -> void:
+	for node in get_children():
+		if not node is GraphNode:
+			continue
+		for port in node.get_output_port_count():
+			var slot: int = node.get_output_port_slot(port)
+			var icon: Texture2D = ADD_PORT_ICON if get_connections(node.name, port).is_empty() else null
+			if node.get_slot_custom_icon_right(slot) != icon:
+				node.set_slot_custom_icon_right(slot, icon)
 
 
 func _input(_event) -> void:
@@ -73,7 +93,10 @@ func load_data(data: CelestDialogueData) -> void:
 	clear_connections()
 	for node in get_children():
 		if node is GraphElement:
+			remove_child(node)
 			node.queue_free()
+	starts.clear()
+	selected_nodes.clear()
 	request_node = ''
 	request_port = -1
 	
@@ -86,9 +109,11 @@ func load_data(data: CelestDialogueData) -> void:
 		request_port = -1
 	
 	# add strays
-	var _start_node = get_node(starts[0])
+	var helper = NodeScenes[0].instantiate()
 	for node_name in data.strays:
-		_start_node.data_to_tree(self, data, node_name)
+		if not has_node(NodePath(node_name)):
+			helper.data_to_tree(self, data, node_name)
+	helper.free()
 	request_node = ''
 	request_port = -1
 	
@@ -275,6 +300,9 @@ func update_slots_color(nodes: Array = get_children()) -> void:
 func _on_add_menu_pressed(id: int) -> void:
 	if not undo_redo:
 		add_node(id)
+		request_node = ''
+		request_port = -1
+		_on_modified()
 		return
 	
 	_on_modified()
@@ -441,6 +469,18 @@ func _on_delete_nodes_request(_nodes) -> void:
 
 
 func _on_connection_to_empty(from_node: String, from_port: int, release_position :Vector2) -> void:
+	var source := get_node_or_null(NodePath(from_node)) as GraphNode
+	if source and get_connections(from_node, from_port).is_empty():
+		var output_position: Vector2 = get_global_transform().affine_inverse() * (source.get_global_transform() * source.get_output_port_position(from_port))
+		if release_position.distance_to(output_position) <= 20.0:
+			request_node = from_node
+			request_port = from_port
+			cursor_pos = source.position_offset + Vector2(source.size.x + 100.0, 0.0)
+			var node_type := int(source.name.split('_')[0])
+			if node_type == 0:
+				node_type = 1
+			_on_add_menu_pressed(node_type)
+			return
 	request_node = from_node
 	request_port = from_port
 	show_add_menu(release_position)
