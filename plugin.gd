@@ -19,6 +19,8 @@ func _enter_tree() -> void:
 	
 	# get undo redo manager
 	editor.undo_redo = get_undo_redo()
+	editor.files.file_switched.connect(_on_dialogue_switched)
+	editor.files.file_list_changed.connect(_on_dialogue_list_changed)
 	
 	_make_visible(false)
 	
@@ -56,6 +58,28 @@ func _has_main_screen() -> bool:
 func _make_visible(visible) -> void:
 	if is_instance_valid(editor):
 		editor.visible = visible
+		if visible:
+			_show_dialogue_properties.call_deferred()
+
+
+func _on_dialogue_switched() -> void:
+	if is_instance_valid(editor) and editor.visible:
+		_show_dialogue_properties.call_deferred()
+
+
+func _on_dialogue_list_changed() -> void:
+	if not is_instance_valid(editor) or editor.files.item_count != 0:
+		return
+	if EditorInterface.get_inspector().get_edited_object() == editor.characters:
+		EditorInterface.inspect_object(null, "", true)
+
+
+func _show_dialogue_properties() -> void:
+	if not is_instance_valid(editor) or not editor.visible:
+		return
+	if editor.files.cur_idx < 0:
+		return
+	EditorInterface.inspect_object(editor.characters, "", true)
 
 
 func _get_plugin_name() -> String:

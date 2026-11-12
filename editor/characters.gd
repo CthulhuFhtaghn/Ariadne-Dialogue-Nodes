@@ -11,8 +11,16 @@ var _loading := false
 
 func _ready() -> void:
 	inspector.property_edited.connect(_on_property_edited)
+	if Engine.is_editor_hint():
+		EditorInterface.get_inspector().property_edited.connect(_on_main_inspector_property_edited)
 	inspector.edit(self)
 	_watch_characters()
+
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		var main_inspector := EditorInterface.get_inspector()
+		if main_inspector.property_edited.is_connected(_on_main_inspector_property_edited):
+			main_inspector.property_edited.disconnect(_on_main_inspector_property_edited)
 
 func _validate_property(property: Dictionary) -> void:
 	if property.name != "characters":
@@ -28,6 +36,8 @@ func load_data(value: Array[CelestCharacter]) -> void:
 	if is_node_ready():
 		inspector.edit(null)
 		inspector.edit(self)
+		if Engine.is_editor_hint() and EditorInterface.get_inspector().get_edited_object() == self:
+			EditorInterface.get_inspector().edit(self)
 	_loading = false
 	characters_updated.emit(characters)
 
@@ -37,6 +47,14 @@ func _on_property_edited(property: String) -> void:
 	_watch_characters()
 	characters_updated.emit(characters)
 	modified.emit()
+
+func _on_main_inspector_property_edited(property: String) -> void:
+	if EditorInterface.get_inspector().get_edited_object() != self:
+		return
+	_on_property_edited(property)
+	if property == "characters":
+		inspector.edit(null)
+		inspector.edit(self)
 
 func _watch_characters() -> void:
 	for character in _watched:
