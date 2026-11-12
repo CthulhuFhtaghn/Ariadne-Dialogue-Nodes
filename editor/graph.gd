@@ -25,6 +25,9 @@ signal run_requested(start_node_idx: int)
 const _duplicate_offset := Vector2(20, 20)
 const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/Add.svg')
 var port_icon_timer := 0.0
+var pressed_output_node: StringName
+var pressed_output_port := -1
+var pressed_output_position := Vector2.ZERO
 
 var undo_redo: EditorUndoRedoManager
 var starts: Array[String] = []
@@ -63,10 +66,46 @@ func _refresh_output_icons() -> void:
 				node.set_slot_custom_icon_right(slot, icon)
 
 
-func _input(_event) -> void:
+func _input(event: InputEvent) -> void:
 	if (not popup_menu.visible) and request_port > -1:
 		request_node = ''
 		request_port = -1
+	if not is_visible_in_tree() or not event is InputEventMouseButton:
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		pressed_output_port = -1
+		if not get_global_rect().has_point(event.position):
+			return
+		for node in get_children():
+			if not node is GraphNode:
+				continue
+			for port in node.get_output_port_count():
+				var position: Vector2 = node.get_global_transform_with_canvas() * node.get_output_port_position(port)
+				if event.position.distance_to(position) <= 10.0 and get_connections(node.name, port).is_empty():
+					pressed_output_node = node.name
+					pressed_output_port = port
+					pressed_output_position = event.position
+					return
+	elif pressed_output_port >= 0:
+		if event.position.distance_to(pressed_output_position) <= 10.0:
+			call_deferred('_create_connected_copy', pressed_output_node, pressed_output_port)
+		pressed_output_port = -1
+
+
+func _create_connected_copy(source_name: StringName, port: int) -> void:
+	var source := get_node_or_null(NodePath(source_name)) as GraphNode
+	if not source or not get_connections(source_name, port).is_empty():
+		return
+	popup_menu.hide()
+	request_node = source_name
+	request_port = port
+	cursor_pos = source.position_offset + Vector2(source.size.x + 100.0, 0.0)
+	var node_type := int(source.name.split('_')[0])
+	if node_type == 0:
+		node_type = 1
+	_on_add_menu_pressed(node_type)
 
 
 func get_data() -> CelestDialogueData:
@@ -473,13 +512,7 @@ func _on_connection_to_empty(from_node: String, from_port: int, release_position
 	if source and get_connections(from_node, from_port).is_empty():
 		var output_position: Vector2 = get_global_transform().affine_inverse() * (source.get_global_transform() * source.get_output_port_position(from_port))
 		if release_position.distance_to(output_position) <= 20.0:
-			request_node = from_node
-			request_port = from_port
-			cursor_pos = source.position_offset + Vector2(source.size.x + 100.0, 0.0)
-			var node_type := int(source.name.split('_')[0])
-			if node_type == 0:
-				node_type = 1
-			_on_add_menu_pressed(node_type)
+			_create_connected_copy(from_node, from_port)
 			return
 	request_node = from_node
 	request_port = from_port
