@@ -257,11 +257,16 @@ func _on_custom_speaker_timer_timeout() -> void:
 
 func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
 	character_list = updated.duplicate()
+	# Keep a previously assigned resource visible even if it was removed from
+	# the dialogue's character list; never silently replace a speaker.
+	if cur_speaker and not character_list.has(cur_speaker):
+		character_list.append(cur_speaker)
 	speaker.clear()
 	speaker.add_item("Custom speaker")
 	for character in character_list:
 		speaker.add_item(character.name if character else "(missing character)")
 	speaker.select(character_list.find(cur_speaker) + 1 if cur_speaker else 0)
+	custom_speaker.editable = cur_speaker == null
 
 func set_speaker(character: CelestCharacter) -> void:
 	cur_speaker = character
