@@ -200,7 +200,10 @@ func update_slots() -> void:
 	var main_row := $Body.get_index()
 	set_slot(main_row, true, 0, base_color, options.is_empty(), 0, base_color)
 	for option in options:
-		set_slot(option.get_index(), false, 0, base_color, option.text != '', 0, base_color)
+		# Keep the first output alive while its new answer is still empty.
+		# An existing continuation can then become the first answer's link.
+		var output_enabled: bool = options.size() == 1 or option.text != ''
+		set_slot(option.get_index(), false, 0, base_color, output_enabled, 0, base_color)
 	$Body/AddOption.visible = options.is_empty()
 
 func _on_add_option_pressed() -> void:
