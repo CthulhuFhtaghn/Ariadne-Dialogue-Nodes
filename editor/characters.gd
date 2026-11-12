@@ -1,19 +1,16 @@
 @tool
-extends VBoxContainer
+extends Node
 
 signal modified
 signal characters_updated(character_list: Array[CelestCharacter])
 
 @export var characters: Array[CelestCharacter] = []
-@onready var inspector: EditorInspector = $Inspector
 var _watched: Array[CelestCharacter] = []
 var _loading := false
 
 func _ready() -> void:
-	inspector.property_edited.connect(_on_property_edited)
 	if Engine.is_editor_hint():
 		EditorInterface.get_inspector().property_edited.connect(_on_main_inspector_property_edited)
-	inspector.edit(self)
 	_watch_characters()
 
 func _exit_tree() -> void:
@@ -33,11 +30,8 @@ func load_data(value: Array[CelestCharacter]) -> void:
 	_loading = true
 	characters = value.duplicate()
 	_watch_characters()
-	if is_node_ready():
-		inspector.edit(null)
-		inspector.edit(self)
-		if Engine.is_editor_hint() and EditorInterface.get_inspector().get_edited_object() == self:
-			EditorInterface.get_inspector().edit(self)
+	if is_node_ready() and Engine.is_editor_hint() and EditorInterface.get_inspector().get_edited_object() == self:
+		EditorInterface.get_inspector().edit(self)
 	_loading = false
 	characters_updated.emit(characters)
 
@@ -52,9 +46,6 @@ func _on_main_inspector_property_edited(property: String) -> void:
 	if EditorInterface.get_inspector().get_edited_object() != self:
 		return
 	_on_property_edited(property)
-	if property == "characters":
-		inspector.edit(null)
-		inspector.edit(self)
 
 func _watch_characters() -> void:
 	for character in _watched:
