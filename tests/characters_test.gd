@@ -19,6 +19,8 @@ func test() -> void:
 	var node = graph.add_node(1)
 	node._on_speaker_selected(2)
 	assert(node.cur_speaker == second)
+	assert(node.custom_speaker.text == "Bea")
+	assert(node.speaker.get_parent() == node.custom_speaker)
 	var reversed: Array[CelestCharacter] = [second, first]
 	graph._on_characters_updated(reversed)
 	assert(node.cur_speaker == second)
@@ -48,6 +50,14 @@ func test() -> void:
 	graph._on_characters_updated(reduced)
 	assert(node.cur_speaker == second)
 	assert(node.speaker.get_item_text(node.speaker.selected) == "Bea")
+	second.name = "Renamed"
+	graph._on_characters_updated(reduced)
+	assert(node.custom_speaker.text == "Renamed")
+	node.custom_speaker.text = "Guest"
+	node._on_custom_speaker_changed("Guest")
+	assert(node._to_dict(graph).speaker == "Guest")
+	node._on_custom_speaker_timer_timeout()
+	assert(node.cur_speaker == null and node.custom_speaker.text == "Guest")
 	print("CELEST CHARACTER RESOURCES TEST PASSED")
 	graph.queue_free()
 	quit()

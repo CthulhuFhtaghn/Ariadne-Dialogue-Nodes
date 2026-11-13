@@ -14,7 +14,6 @@ signal connection_shift_request(from_node: String, old_port: int, new_port: int)
 
 @onready var speaker := %Speaker
 @onready var custom_speaker := %CustomSpeaker
-@onready var character_toggle := %CharacterToggle
 @onready var dialogue := %Dialogue
 @onready var dialogue_panel := %DialoguePanel
 @onready var dialogue_expanded := %DialogueExpanded
@@ -22,6 +21,7 @@ signal connection_shift_request(from_node: String, old_port: int, new_port: int)
 var undo_redo: EditorUndoRedoManager
 var last_size := size
 var last_custom_speaker := ''
+var last_committed_speaker: CelestCharacter
 var cur_speaker: CelestCharacter
 var character_list: Array[CelestCharacter] = []
 var last_dialogue := ''
@@ -93,9 +93,9 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 	if dict['speaker'] is CelestCharacter:
 		cur_speaker = dict['speaker']
 		_on_characters_updated(character_list)
+		set_speaker(cur_speaker)
 	elif dict['speaker'] is String:
-		custom_speaker.text = dict['speaker']
-		last_custom_speaker = custom_speaker.text
+		set_speaker(null, dict['speaker'])
 
 	dialogue.text = dict['dialogue']
 	dialogue_expanded.text = dialogue.text
@@ -141,17 +141,6 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 		last_size = size
 	
 	return next_nodes
-
-
-func set_custom_speaker(new_custom_speaker: String) -> void:
-	if custom_speaker.text != new_custom_speaker:
-		custom_speaker.text = new_custom_speaker
-	last_custom_speaker = custom_speaker.text
-
-
-func toggle_speaker_input(use_speaker_list: bool) -> void:
-	custom_speaker.visible = not use_speaker_list
-	speaker.visible = use_speaker_list
 
 
 func set_dialogue_text(new_text: String) -> void:
@@ -245,19 +234,24 @@ func _on_resize_timer_timeout() -> void:
 	undo_redo.commit_action()
 
 
-func _on_custom_speaker_changed(_new_text) -> void:
+func _on_custom_speaker_changed(_new_text: String) -> void:
+	cur_speaker = null
+	speaker.select(0)
 	custom_speaker_timer.stop()
 	custom_speaker_timer.start()
 
 
 func _on_custom_speaker_timer_timeout() -> void:
-	if not undo_redo: return
-	
+	var new_text: String = custom_speaker.text
+	if not undo_redo:
+		set_speaker(null, new_text)
+		_on_modified()
+		return
 	undo_redo.create_action('Set custom speaker')
-	undo_redo.add_do_method(self, 'set_custom_speaker', custom_speaker.text)
+	undo_redo.add_do_method(self, 'set_speaker', null, new_text)
 	undo_redo.add_do_method(self, '_on_modified')
+	undo_redo.add_undo_method(self, 'set_speaker', last_committed_speaker, last_custom_speaker)
 	undo_redo.add_undo_method(self, '_on_modified')
-	undo_redo.add_undo_method(self, 'set_custom_speaker', last_custom_speaker)
 	undo_redo.commit_action()
 
 
@@ -272,37 +266,31 @@ func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
 	for character in character_list:
 		speaker.add_item(character.name if character else "(missing character)")
 	speaker.select(character_list.find(cur_speaker) + 1 if cur_speaker else 0)
-	custom_speaker.editable = cur_speaker == null
+	if cur_speaker:
+		custom_speaker.text = cur_speaker.name
+		last_custom_speaker = cur_speaker.name
 
-func set_speaker(character: CelestCharacter) -> void:
+func set_speaker(character: CelestCharacter, custom_text: String = '') -> void:
+	custom_speaker_timer.stop()
 	cur_speaker = character
+	last_committed_speaker = character
+	custom_speaker.text = character.name if character else custom_text
+	last_custom_speaker = custom_speaker.text
 	speaker.select(character_list.find(character) + 1 if character else 0)
-	custom_speaker.editable = character == null
 
 func _on_speaker_selected(idx: int) -> void:
+	if not custom_speaker_timer.is_stopped():
+		_on_custom_speaker_timer_timeout()
 	var character: CelestCharacter = character_list[idx - 1] if idx > 0 else null
 	if not undo_redo:
-		set_speaker(character)
+		set_speaker(character, custom_speaker.text)
 		modified.emit()
 		return
 	undo_redo.create_action('Set speaker')
-	undo_redo.add_do_method(self, 'set_speaker', character)
+	undo_redo.add_do_method(self, 'set_speaker', character, custom_speaker.text)
 	undo_redo.add_do_method(self, '_on_modified')
-	undo_redo.add_undo_method(self, 'set_speaker', cur_speaker)
+	undo_redo.add_undo_method(self, 'set_speaker', cur_speaker, custom_speaker.text)
 	undo_redo.add_undo_method(self, '_on_modified')
-	undo_redo.commit_action()
-
-
-func _on_speaker_toggled(toggled_on: bool) -> void:
-	if not undo_redo: return
-	
-	undo_redo.create_action('Toggle character list')
-	undo_redo.add_do_method(character_toggle, 'set_pressed_no_signal', toggled_on)
-	undo_redo.add_do_method(self, 'toggle_speaker_input', toggled_on)
-	undo_redo.add_do_method(self, '_on_modified')
-	undo_redo.add_undo_method(self, '_on_modified')
-	undo_redo.add_undo_method(self, 'toggle_speaker_input', not toggled_on)
-	undo_redo.add_undo_method(character_toggle, 'set_pressed_no_signal', not toggled_on)
 	undo_redo.commit_action()
 
 
