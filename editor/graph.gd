@@ -24,6 +24,7 @@ signal run_requested(start_node_idx: int)
 @onready var connection_preview := $ConnectionPreview
 
 const _duplicate_offset := Vector2(20, 20)
+const DIALOGUE_NODE_TYPE := 1
 const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/AddConnection.svg')
 var port_icon_timer := 0.0
 var pressed_output_node: StringName
@@ -184,9 +185,7 @@ func _clear_connection_preview() -> void:
 
 
 func _measure_connection_preview(source: GraphNode, port: int, generation: int) -> void:
-	var node_type := int(source.name.split('_')[0])
-	if node_type == 0:
-		node_type = 1
+	var node_type := DIALOGUE_NODE_TYPE
 	# Measure an off-screen instance so the outline reflects editor theme,
 	# text scaling, and the default layout of each kind of node.
 	var sample: GraphNode = NodeScenes[node_type].instantiate()
@@ -248,9 +247,7 @@ func _create_connected_copy(source_name: StringName, port: int) -> void:
 	popup_menu.hide()
 	request_node = source_name
 	request_port = port
-	var node_type := int(source.name.split('_')[0])
-	if node_type == 0:
-		node_type = 1
+	var node_type := DIALOGUE_NODE_TYPE
 	var target_size: Vector2
 	if _default_node_sizes.has(node_type):
 		target_size = _default_node_sizes[node_type]
