@@ -41,6 +41,8 @@ var _option_links := []
 var _data: Array[CelestDialogueData] = []
 var _characters: Array[Array] = []
 var _nest_links: Array[String] = []
+var _last_speaker: Variant = ''
+var _last_dialogue := ''
 
 
 ## Loads the [param CelestDialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
@@ -60,6 +62,8 @@ func set_data(new_data: CelestDialogueData) -> void:
 	_nest_links.clear()
 	variables.clear()
 	characters.clear()
+	_last_speaker = ''
+	_last_dialogue = ''
 	
 	if not data: return
 	
@@ -130,7 +134,8 @@ func _proceed(node_name: String) -> void:
 		_process_nest,
 		_process_fork,
 		func(): pass, # graph frame
-		_process_named_signal
+		_process_named_signal,
+		_process_response
 	]
 	
 	var id := int(node_name.split('_')[0])
@@ -154,6 +159,16 @@ func _process_dialogue(dict: Dictionary) -> void:
 	
 	var dialogue_text = _parse_variables(dict.dialogue)
 	dialogue_text = tr(dialogue_text)
+	_last_speaker = speaker
+	_last_dialogue = dialogue_text
+	# A directly connected response belongs to this line, so show its choices
+	# as soon as the line is displayed, without an extra continue click.
+	if dict.options.size() == 1:
+		var continuation: Dictionary = dict.options.values()[0]
+		var next_name: String = continuation.get('link', 'END')
+		if continuation.get('text', '') == '' and next_name.begins_with('10_') and data.nodes.has(next_name):
+			_process_response(data.nodes[next_name])
+			return
 	
 	var option_texts: Array[String] = []
 	_option_links.clear()
@@ -166,6 +181,19 @@ func _process_dialogue(dict: Dictionary) -> void:
 		_option_links.append('END')
 	
 	dialogue_processed.emit(speaker, dialogue_text, option_texts)
+
+
+func _process_response(dict: Dictionary) -> void:
+	var option_texts: Array[String] = []
+	_option_links.clear()
+	for option in dict.get('options', {}).values():
+		if option.get('condition', []).is_empty() or _check_condition(option.condition) or skip_options_condition_checks:
+			option_texts.append(_parse_variables(option.text))
+			_option_links.append(option.link)
+	if option_texts.is_empty():
+		option_texts.append('')
+		_option_links.append('END')
+	dialogue_processed.emit(_last_speaker, _last_dialogue, option_texts)
 
 
 # Processes the signal node data (dict).

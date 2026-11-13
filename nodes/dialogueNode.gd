@@ -197,7 +197,6 @@ func update_slots() -> void:
 		# An existing continuation can then become the first answer's link.
 		var output_enabled: bool = options.size() == 1 or option.text != ''
 		set_slot(option.get_index(), false, 0, base_color, output_enabled, 0, base_color)
-	$Body/AddOption.visible = options.is_empty()
 
 func _on_add_option_pressed() -> void:
 	var option := OptionScene.instantiate()

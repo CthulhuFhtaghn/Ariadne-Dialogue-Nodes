@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/nodes/responseNode.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/celest_dialogue_nodes/nodes/sub_nodes/DialogueNodeOption.tscn" id="2"]
+
+[node name="ResponseNode" type="GraphNode"]
+custom_minimum_size = Vector2(300, 0)
+offset_right = 300.0
+offset_bottom = 100.0
+title = "Response"
+slot/0/left_enabled = true
+script = ExtResource("1")
+
+[node name="Body" type="Label" parent="."]
+layout_mode = 2
+text = "Responses"
+
+[node name="Option" parent="." instance=ExtResource("2")]
+layout_mode = 2

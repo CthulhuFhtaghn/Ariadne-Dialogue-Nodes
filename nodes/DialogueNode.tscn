@@ -129,10 +129,6 @@ one_shot = true
 wait_time = 0.5
 one_shot = true
 
-[node name="AddOption" type="Button" parent="Body"]
-layout_mode = 2
-text = "Add answer"
-
 [connection signal="resize_request" from="." to="." method="_on_resize"]
 [connection signal="text_changed" from="Body/SpeakerContainer/CustomSpeaker" to="." method="_on_custom_speaker_changed"]
 [connection signal="timeout" from="Body/SpeakerContainer/CustomSpeakerTimer" to="." method="_on_custom_speaker_timer_timeout"]
@@ -142,5 +138,3 @@ text = "Add answer"
 [connection signal="pressed" from="Body/DialogueContainer/DialoguePanel/VBoxContainer/CenterContainer/CloseButton" to="." method="_on_close_button_pressed"]
 [connection signal="timeout" from="Body/DialogueContainer/DialogueTimer" to="." method="_on_dialogue_timer_timeout"]
 [connection signal="timeout" from="Body/DialogueContainer/ResizeTimer" to="." method="_on_resize_timer_timeout"]
-
-[connection signal="pressed" from="Body/AddOption" to="." method="_on_add_option_pressed"]
