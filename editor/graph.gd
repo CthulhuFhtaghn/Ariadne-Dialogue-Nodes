@@ -23,7 +23,7 @@ signal run_requested(start_node_idx: int)
 @onready var popup_menu := $PopupMenu
 
 const _duplicate_offset := Vector2(20, 20)
-const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/Add.svg')
+const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/AddConnection.svg')
 var port_icon_timer := 0.0
 var pressed_output_node: StringName
 var pressed_output_port := -1
