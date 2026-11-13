@@ -16,7 +16,7 @@ signal run_requested(start_node_idx: int)
 	preload('res://addons/celest_dialogue_nodes/nodes/NestNode.tscn'),
 	preload('res://addons/celest_dialogue_nodes/nodes/ForkNode.tscn'),
 	preload('res://addons/celest_dialogue_nodes/nodes/GraphFrame.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/NamedSignalNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/SignalNode.tscn'), # Legacy node ID 9.
 	preload('res://addons/celest_dialogue_nodes/nodes/ResponseNode.tscn')
 ]
 @export var detach_icon: Texture2D = preload('res://addons/celest_dialogue_nodes/icons/ExternalLink.svg')
@@ -365,6 +365,8 @@ func init_add_menu(add_menu: PopupMenu) -> void:
 	
 	# add entries for nodes in the nodes list
 	for i in range(NodeScenes.size()):
+		if i == 9: # Existing Named Signal nodes load as ordinary Signal nodes.
+			continue
 		var scene_instance := NodeScenes[i].instantiate()
 		var scene_name := scene_instance.name
 		scene_instance.queue_free()
