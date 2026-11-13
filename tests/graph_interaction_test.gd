@@ -12,8 +12,11 @@ func _run_interaction_test() -> void:
 		graph.size = Vector2(2000, 1000)
 		graph.undo_redo = get_undo_redo()
 		var source = graph.add_node(id, "", Vector2(100, 100))
-		for i in 4: await get_tree().process_frame
-		graph._refresh_output_icons()
+		if id == 1:
+			source.size.y += 100.0
+		for i in 8:
+			await get_tree().process_frame
+			graph._refresh_output_icons()
 		var port: Vector2 = source.get_global_transform_with_canvas() * source.get_output_port_position(0)
 		graph._update_connection_preview(port)
 		for i in 6: await get_tree().process_frame
@@ -24,13 +27,14 @@ func _run_interaction_test() -> void:
 		assert(not graph.connection_preview.outline_rect.has_area())
 		assert(graph.connection_preview.connection_points.is_empty())
 		graph._create_connected_copy(source.name, 0)
-		for i in 5:
+		for i in 9:
 			await get_tree().process_frame
 			graph._refresh_output_icons()
 		assert(not graph.connection_preview.outline_rect.has_area())
 		assert(graph.connection_preview.connection_points.is_empty())
 		var connection: Dictionary = graph.get_connection_list()[0]
 		var target = graph.get_node(NodePath(connection.to_node))
+		assert(absf((source.position_offset.y + source.size.y / 2.0) - (target.position_offset.y + target.size.y / 2.0)) < 1.0)
 		var transform: Transform2D = graph.connection_preview.get_global_transform_with_canvas().affine_inverse()
 		var actual_pos: Vector2 = transform * (target.get_global_transform_with_canvas() * Vector2.ZERO)
 		var actual_end: Vector2 = transform * (target.get_global_transform_with_canvas() * target.size)

@@ -32,6 +32,7 @@ var pressed_output_position := Vector2.ZERO
 var _preview_generation := 0
 var _hovered_output_node: StringName
 var _hovered_output_port := -1
+var _default_node_sizes: Dictionary = {}
 
 var undo_redo: EditorUndoRedoManager
 var starts: Array[String] = []
@@ -203,13 +204,15 @@ func _measure_connection_preview(source: GraphNode, port: int, generation: int) 
 		_balance_branch_outputs(sample)
 		_center_input_port(sample)
 	if generation == _preview_generation and get_connections(source.name, port).is_empty():
-		var sample_origin: Vector2 = source.get_global_transform_with_canvas() * Vector2(source.size.x + 100.0, 0.0)
-		var sample_end: Vector2 = source.get_global_transform_with_canvas() * (Vector2(source.size.x + 100.0, 0.0) + sample.size)
+		_default_node_sizes[node_type] = sample.size
+		var preview_offset := Vector2(source.size.x + 100.0, (source.size.y - sample.size.y) / 2.0)
+		var sample_origin: Vector2 = source.get_global_transform_with_canvas() * preview_offset
+		var sample_end: Vector2 = source.get_global_transform_with_canvas() * (preview_offset + sample.size)
 		var to_overlay: Transform2D = connection_preview.get_global_transform_with_canvas().affine_inverse()
 		connection_preview.outline_rect = Rect2(to_overlay * sample_origin, (to_overlay * sample_end) - (to_overlay * sample_origin))
 		if sample.get_input_port_count() > 0:
 			var source_point: Vector2 = source.get_global_transform_with_canvas() * source.get_output_port_position(port)
-			var target_point: Vector2 = source.get_global_transform_with_canvas() * (Vector2(source.size.x + 100.0, 0.0) + sample.get_input_port_position(0))
+			var target_point: Vector2 = source.get_global_transform_with_canvas() * (preview_offset + sample.get_input_port_position(0))
 			var graph_transform := get_global_transform_with_canvas()
 			var from_point: Vector2 = graph_transform.affine_inverse() * source_point
 			var to_point: Vector2 = graph_transform.affine_inverse() * target_point
@@ -245,11 +248,36 @@ func _create_connected_copy(source_name: StringName, port: int) -> void:
 	popup_menu.hide()
 	request_node = source_name
 	request_port = port
-	cursor_pos = source.position_offset + Vector2(source.size.x + 100.0, 0.0)
 	var node_type := int(source.name.split('_')[0])
 	if node_type == 0:
 		node_type = 1
-	_on_add_menu_pressed(node_type)
+	var target_size: Vector2
+	if _default_node_sizes.has(node_type):
+		target_size = _default_node_sizes[node_type]
+	else:
+		var sample: GraphNode = NodeScenes[node_type].instantiate()
+		target_size = sample.size.max(sample.custom_minimum_size)
+		sample.free()
+	var source_center_y := source.position_offset.y + source.size.y / 2.0
+	cursor_pos = Vector2(source.position_offset.x + source.size.x + 100.0, source_center_y - target_size.y / 2.0)
+	var created := _on_add_menu_pressed(node_type)
+	if created:
+		_finish_centering_connected_node(created, cursor_pos, source)
+
+
+func _finish_centering_connected_node(node: GraphElement, initial_position: Vector2, source: GraphNode) -> void:
+	# Let the editor theme and any automatic port layout finish sizing the node.
+	for step in 6:
+		await get_tree().process_frame
+		if not is_instance_valid(node) or not is_instance_valid(source) or node.get_parent() != self or node.position_offset != initial_position:
+			return
+		if node is GraphNode:
+			_balance_branch_outputs(node)
+	await get_tree().process_frame
+	if not is_instance_valid(node) or not is_instance_valid(source) or node.get_parent() != self or node.position_offset != initial_position:
+		return
+	var source_center_y := source.position_offset.y + source.size.y / 2.0
+	node.position_offset.y = source_center_y - node.size.y / 2.0
 
 
 func get_data() -> CelestDialogueData:
@@ -480,13 +508,13 @@ func update_slots_color(nodes: Array = get_children()) -> void:
 		if 'base_color' in node: node.base_color = base_color
 
 
-func _on_add_menu_pressed(id: int) -> void:
+func _on_add_menu_pressed(id: int) -> GraphElement:
 	if not undo_redo:
-		add_node(id)
+		var node := add_node(id)
 		request_node = ''
 		request_port = -1
 		_on_modified()
-		return
+		return node
 	
 	_on_modified()
 	
@@ -523,6 +551,7 @@ func _on_add_menu_pressed(id: int) -> void:
 	
 	# set slot colors
 	update_slots_color([new_node])
+	return new_node
 
 
 func _on_node_selected(node: GraphElement) -> void:
