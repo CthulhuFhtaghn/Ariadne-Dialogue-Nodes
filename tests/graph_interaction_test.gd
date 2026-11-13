@@ -18,12 +18,17 @@ func _run_interaction_test() -> void:
 		graph._update_connection_preview(port)
 		for i in 6: await get_tree().process_frame
 		var predicted: Rect2 = graph.connection_preview.outline_rect
-		assert(predicted.has_area())
+		var predicted_line: PackedVector2Array = graph.connection_preview.connection_points.duplicate()
+		assert(predicted.has_area() and predicted_line.size() >= 2)
+		graph._update_connection_preview(port + Vector2(40, 40))
+		assert(not graph.connection_preview.outline_rect.has_area())
+		assert(graph.connection_preview.connection_points.is_empty())
 		graph._create_connected_copy(source.name, 0)
 		for i in 5:
 			await get_tree().process_frame
 			graph._refresh_output_icons()
 		assert(not graph.connection_preview.outline_rect.has_area())
+		assert(graph.connection_preview.connection_points.is_empty())
 		var connection: Dictionary = graph.get_connection_list()[0]
 		var target = graph.get_node(NodePath(connection.to_node))
 		var transform: Transform2D = graph.connection_preview.get_global_transform_with_canvas().affine_inverse()
@@ -31,6 +36,10 @@ func _run_interaction_test() -> void:
 		var actual_end: Vector2 = transform * (target.get_global_transform_with_canvas() * target.size)
 		assert(predicted.position.distance_to(actual_pos) < 2.0)
 		assert(predicted.size.distance_to(actual_end - actual_pos) < 2.0)
+		var source_port: Vector2 = transform * (source.get_global_transform_with_canvas() * source.get_output_port_position(0))
+		var target_port: Vector2 = transform * (target.get_global_transform_with_canvas() * target.get_input_port_position(0))
+		assert(predicted_line[0].distance_to(source_port) < 2.0)
+		assert(predicted_line[-1].distance_to(target_port) < 2.0)
 		graph.queue_free()
 		await get_tree().process_frame
 	for scale_value in [0.5, 1.5, 2.0]:
@@ -47,7 +56,8 @@ func _run_interaction_test() -> void:
 		scaled._update_connection_preview(scaled_port)
 		for i in 6: await get_tree().process_frame
 		var outline: Rect2 = scaled.connection_preview.outline_rect
-		assert(outline.has_area())
+		var preview_line: PackedVector2Array = scaled.connection_preview.connection_points.duplicate()
+		assert(outline.has_area() and preview_line.size() >= 2)
 		scaled._create_connected_copy(scaled_source.name, 0)
 		for i in 3: await get_tree().process_frame
 		var scaled_target = scaled.get_node(NodePath(scaled.get_connection_list()[0].to_node))
@@ -55,6 +65,8 @@ func _run_interaction_test() -> void:
 		var pos: Vector2 = to_overlay * (scaled_target.get_global_transform_with_canvas() * Vector2.ZERO)
 		var end: Vector2 = to_overlay * (scaled_target.get_global_transform_with_canvas() * scaled_target.size)
 		assert(outline.position.distance_to(pos) < 2.0 and outline.size.distance_to(end - pos) < 2.0)
+		var actual_input: Vector2 = to_overlay * (scaled_target.get_global_transform_with_canvas() * scaled_target.get_input_port_position(0))
+		assert(preview_line[-1].distance_to(actual_input) < 2.0)
 		scaled.queue_free()
 		await get_tree().process_frame
 	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()

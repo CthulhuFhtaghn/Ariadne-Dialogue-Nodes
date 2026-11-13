@@ -179,6 +179,7 @@ func _clear_connection_preview() -> void:
 	_hovered_output_node = &''
 	_hovered_output_port = -1
 	connection_preview.outline_rect = Rect2()
+	connection_preview.connection_points = PackedVector2Array()
 
 
 func _measure_connection_preview(source: GraphNode, port: int, generation: int) -> void:
@@ -200,11 +201,22 @@ func _measure_connection_preview(source: GraphNode, port: int, generation: int) 
 			sample.queue_free()
 			return
 		_balance_branch_outputs(sample)
+		_center_input_port(sample)
 	if generation == _preview_generation and get_connections(source.name, port).is_empty():
 		var sample_origin: Vector2 = source.get_global_transform_with_canvas() * Vector2(source.size.x + 100.0, 0.0)
 		var sample_end: Vector2 = source.get_global_transform_with_canvas() * (Vector2(source.size.x + 100.0, 0.0) + sample.size)
 		var to_overlay: Transform2D = connection_preview.get_global_transform_with_canvas().affine_inverse()
 		connection_preview.outline_rect = Rect2(to_overlay * sample_origin, (to_overlay * sample_end) - (to_overlay * sample_origin))
+		if sample.get_input_port_count() > 0:
+			var source_point: Vector2 = source.get_global_transform_with_canvas() * source.get_output_port_position(port)
+			var target_point: Vector2 = source.get_global_transform_with_canvas() * (Vector2(source.size.x + 100.0, 0.0) + sample.get_input_port_position(0))
+			var graph_transform := get_global_transform_with_canvas()
+			var from_point: Vector2 = graph_transform.affine_inverse() * source_point
+			var to_point: Vector2 = graph_transform.affine_inverse() * target_point
+			var points := PackedVector2Array()
+			for point in get_connection_line(from_point, to_point):
+				points.append(to_overlay * (graph_transform * point))
+			connection_preview.connection_points = points
 	sample.queue_free()
 
 
