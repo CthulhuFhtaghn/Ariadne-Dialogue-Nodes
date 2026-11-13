@@ -24,7 +24,7 @@ func test() -> void:
 	var reversed: Array[CelestCharacter] = [second, first]
 	graph._on_characters_updated(reversed)
 	assert(node.cur_speaker == second)
-	assert(node.speaker.selected == 1)
+	assert(not node.custom_speaker.editable)
 	var data: CelestDialogueData = graph.get_data()
 	data.characters = reversed
 	assert(ResourceSaver.save(data, "user://celest_characters_dialogue.tres") == OK)
@@ -49,10 +49,12 @@ func test() -> void:
 	var reduced: Array[CelestCharacter] = [first]
 	graph._on_characters_updated(reduced)
 	assert(node.cur_speaker == second)
-	assert(node.speaker.get_item_text(node.speaker.selected) == "Bea")
+	assert(node.custom_speaker.text == "Bea")
 	second.name = "Renamed"
 	graph._on_characters_updated(reduced)
 	assert(node.custom_speaker.text == "Renamed")
+	node._on_speaker_selected(0)
+	assert(node.custom_speaker.editable)
 	node.custom_speaker.text = "Guest"
 	node._on_custom_speaker_changed("Guest")
 	assert(node._to_dict(graph).speaker == "Guest")

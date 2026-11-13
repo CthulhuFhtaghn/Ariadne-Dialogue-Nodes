@@ -36,6 +36,7 @@ func _ready() -> void:
 	if not resize_timer or not custom_speaker_timer or not dialogue_timer:
 		push_error("Dialogue node requires resize, speaker and dialogue timers assigned in its scene.")
 		return
+	speaker.get_popup().id_pressed.connect(_on_speaker_selected)
 	options.clear()
 	first_option_index = $Body.get_index() + 1
 	update_slots()
@@ -235,8 +236,8 @@ func _on_resize_timer_timeout() -> void:
 
 
 func _on_custom_speaker_changed(_new_text: String) -> void:
-	cur_speaker = null
-	speaker.select(0)
+	if cur_speaker:
+		return
 	custom_speaker_timer.stop()
 	custom_speaker_timer.start()
 
@@ -261,11 +262,14 @@ func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
 	# the dialogue's character list; never silently replace a speaker.
 	if cur_speaker and not character_list.has(cur_speaker):
 		character_list.append(cur_speaker)
-	speaker.clear()
-	speaker.add_item("Custom speaker")
-	for character in character_list:
-		speaker.add_item(character.name if character else "(missing character)")
-	speaker.select(character_list.find(cur_speaker) + 1 if cur_speaker else 0)
+	var popup: PopupMenu = speaker.get_popup()
+	popup.clear()
+	popup.add_item("Custom speaker", 0)
+	for index in character_list.size():
+		var character := character_list[index]
+		popup.add_item(character.name if character else "(missing character)", index + 1)
+		if not character:
+			popup.set_item_disabled(index + 1, true)
 	if cur_speaker:
 		custom_speaker.text = cur_speaker.name
 		last_custom_speaker = cur_speaker.name
@@ -276,7 +280,7 @@ func set_speaker(character: CelestCharacter, custom_text: String = '') -> void:
 	last_committed_speaker = character
 	custom_speaker.text = character.name if character else custom_text
 	last_custom_speaker = custom_speaker.text
-	speaker.select(character_list.find(character) + 1 if character else 0)
+	custom_speaker.editable = character == null
 
 func _on_speaker_selected(idx: int) -> void:
 	if not custom_speaker_timer.is_stopped():

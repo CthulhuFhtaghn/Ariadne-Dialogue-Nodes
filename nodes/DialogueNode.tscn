@@ -50,7 +50,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 right_icon = ExtResource("2_n0qww")
 
-[node name="Speaker" type="OptionButton" parent="Body/SpeakerContainer/CustomSpeaker"]
+[node name="Speaker" type="MenuButton" parent="Body/SpeakerContainer/CustomSpeaker"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -60,14 +60,8 @@ anchor_bottom = 1.0
 offset_left = -36.0
 grow_horizontal = 0
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 0)
-theme_override_colors/font_pressed_color = Color(1, 1, 1, 0)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 0)
-theme_override_colors/font_disabled_color = Color(1, 1, 1, 0)
+text = "▾"
 flat = true
-clip_text = true
-fit_to_longest_item = false
 
 [node name="CustomSpeakerTimer" type="Timer" parent="Body/SpeakerContainer"]
 wait_time = 0.5
@@ -141,7 +135,6 @@ text = "Add answer"
 
 [connection signal="resize_request" from="." to="." method="_on_resize"]
 [connection signal="text_changed" from="Body/SpeakerContainer/CustomSpeaker" to="." method="_on_custom_speaker_changed"]
-[connection signal="item_selected" from="Body/SpeakerContainer/CustomSpeaker/Speaker" to="." method="_on_speaker_selected"]
 [connection signal="timeout" from="Body/SpeakerContainer/CustomSpeakerTimer" to="." method="_on_custom_speaker_timer_timeout"]
 [connection signal="text_changed" from="Body/DialogueContainer/Dialogue" to="." method="_on_dialogue_text_changed"]
 [connection signal="pressed" from="Body/DialogueContainer/ExpandButton" to="." method="_on_expand_button_pressed"]
