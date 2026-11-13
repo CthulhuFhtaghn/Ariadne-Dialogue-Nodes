@@ -8,7 +8,10 @@ const DialogueBubbleScene := preload('res://addons/celest_dialogue_nodes/objects
 const DialogueBoxIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBox.svg')
 const DialogueBubbleIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBubble.svg')
 
+const LAYOUT_SECTION := "CelestDialogueNodes"
+
 var editor: Control
+var _restoring_session := false
 
 
 func _enter_tree() -> void:
@@ -63,11 +66,15 @@ func _make_visible(visible) -> void:
 
 
 func _on_dialogue_switched() -> void:
+	if not _restoring_session:
+		queue_save_layout()
 	if is_instance_valid(editor) and editor.visible:
 		_show_dialogue_properties.call_deferred()
 
 
 func _on_dialogue_list_changed() -> void:
+	if not _restoring_session:
+		queue_save_layout()
 	if not is_instance_valid(editor) or editor.files.item_count != 0:
 		return
 	if EditorInterface.get_inspector().get_edited_object() == editor.characters:
@@ -80,6 +87,55 @@ func _show_dialogue_properties() -> void:
 	if editor.files.cur_idx < 0:
 		return
 	EditorInterface.inspect_object(editor.characters, "", true)
+
+
+func _get_window_layout(configuration: ConfigFile) -> void:
+	if _restoring_session or not is_instance_valid(editor):
+		return
+	var paths := PackedStringArray()
+	for index in editor.files.item_count:
+		var metadata: Dictionary = editor.files.get_item_metadata(index)
+		paths.append(metadata.get('path', ''))
+	var active_path := ''
+	var selected: Dictionary = editor.files.get_current_metadata()
+	if not selected.is_empty():
+		active_path = selected.get('path', '')
+	configuration.set_value(LAYOUT_SECTION, 'open_files', paths)
+	configuration.set_value(LAYOUT_SECTION, 'active_file', active_path)
+
+
+func _set_window_layout(configuration: ConfigFile) -> void:
+	_restoring_session = true
+	var saved_paths: Variant = configuration.get_value(LAYOUT_SECTION, 'open_files', PackedStringArray())
+	var active_path: String = configuration.get_value(LAYOUT_SECTION, 'active_file', '')
+	if not saved_paths is Array and not saved_paths is PackedStringArray:
+		saved_paths = PackedStringArray()
+	_restore_dialogue_session.call_deferred(saved_paths, active_path)
+
+
+func _restore_dialogue_session(saved_paths: Variant, active_path: String) -> void:
+	if not is_instance_valid(editor):
+		return
+	for path in saved_paths:
+		if not path is String or path.is_empty():
+			continue
+		var already_open := false
+		for index in editor.files.item_count:
+			if editor.files.get_item_metadata(index).get('path', '') == path:
+				already_open = true
+				break
+		if already_open:
+			continue
+		if not ResourceLoader.exists(path):
+			push_warning("Cannot restore dialogue; file is missing: " + path)
+			continue
+		editor.files.open_file(path)
+	for index in editor.files.item_count:
+		if editor.files.get_item_metadata(index).get('path', '') == active_path:
+			editor.files.switch_file(index)
+			break
+	_restoring_session = false
+	queue_save_layout()
 
 
 func _get_plugin_name() -> String:

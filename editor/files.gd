@@ -181,6 +181,7 @@ func close_file(idx := cur_idx) -> void:
 	
 	idx = wrapi(idx, 0, item_count)
 	var metadata := get_item_metadata(idx)
+	var closed_before_current := cur_idx >= 0 and idx < cur_idx
 
 	if metadata['modified'] and not idx in deletion_queue:
 		deletion_queue.append(idx)
@@ -203,6 +204,8 @@ func close_file(idx := cur_idx) -> void:
 		data_container.remove_child(metadata['variables'])
 		metadata['variables'].queue_free()
 	remove_item(idx)
+	if closed_before_current:
+		cur_idx -= 1
 	
 	if item_count == 0: data_container.hide()
 	
