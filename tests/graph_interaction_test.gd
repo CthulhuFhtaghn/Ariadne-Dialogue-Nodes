@@ -1,0 +1,86 @@
+@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+	call_deferred("_run_interaction_test")
+
+func _run_interaction_test() -> void:
+	for id in [0, 1, 3, 4, 5, 6, 7, 9]:
+		var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		get_tree().root.add_child(graph)
+		graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		graph.size = Vector2(2000, 1000)
+		graph.undo_redo = get_undo_redo()
+		var source = graph.add_node(id, "", Vector2(100, 100))
+		for i in 4: await get_tree().process_frame
+		graph._refresh_output_icons()
+		var port: Vector2 = source.get_global_transform_with_canvas() * source.get_output_port_position(0)
+		graph._update_connection_preview(port)
+		for i in 6: await get_tree().process_frame
+		var predicted: Rect2 = graph.connection_preview.outline_rect
+		assert(predicted.has_area())
+		graph._create_connected_copy(source.name, 0)
+		for i in 5:
+			await get_tree().process_frame
+			graph._refresh_output_icons()
+		assert(not graph.connection_preview.outline_rect.has_area())
+		var connection: Dictionary = graph.get_connection_list()[0]
+		var target = graph.get_node(NodePath(connection.to_node))
+		var transform: Transform2D = graph.connection_preview.get_global_transform_with_canvas().affine_inverse()
+		var actual_pos: Vector2 = transform * (target.get_global_transform_with_canvas() * Vector2.ZERO)
+		var actual_end: Vector2 = transform * (target.get_global_transform_with_canvas() * target.size)
+		assert(predicted.position.distance_to(actual_pos) < 2.0)
+		assert(predicted.size.distance_to(actual_end - actual_pos) < 2.0)
+		graph.queue_free()
+		await get_tree().process_frame
+	for scale_value in [0.5, 1.5, 2.0]:
+		var scaled = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		get_tree().root.add_child(scaled)
+		scaled.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		scaled.size = Vector2(2000, 1000)
+		scaled.zoom = scale_value
+		var scaled_source = scaled.add_node(1, "", Vector2(100, 100))
+		for i in 3: await get_tree().process_frame
+		scaled.scroll_offset = Vector2.ZERO
+		await get_tree().process_frame
+		var scaled_port: Vector2 = scaled_source.get_global_transform_with_canvas() * scaled_source.get_output_port_position(0)
+		scaled._update_connection_preview(scaled_port)
+		for i in 6: await get_tree().process_frame
+		var outline: Rect2 = scaled.connection_preview.outline_rect
+		assert(outline.has_area())
+		scaled._create_connected_copy(scaled_source.name, 0)
+		for i in 3: await get_tree().process_frame
+		var scaled_target = scaled.get_node(NodePath(scaled.get_connection_list()[0].to_node))
+		var to_overlay: Transform2D = scaled.connection_preview.get_global_transform_with_canvas().affine_inverse()
+		var pos: Vector2 = to_overlay * (scaled_target.get_global_transform_with_canvas() * Vector2.ZERO)
+		var end: Vector2 = to_overlay * (scaled_target.get_global_transform_with_canvas() * scaled_target.size)
+		assert(outline.position.distance_to(pos) < 2.0 and outline.size.distance_to(end - pos) < 2.0)
+		scaled.queue_free()
+		await get_tree().process_frame
+	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	get_tree().root.add_child(graph)
+	graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	graph.size = Vector2(1400, 700)
+	graph.undo_redo = get_undo_redo()
+	var source = graph.add_node(1, "", Vector2(100, 100))
+	for i in 3: await get_tree().process_frame
+	graph._create_connected_copy(source.name, 0)
+	for i in 3: await get_tree().process_frame
+	var target = graph.get_node(NodePath(graph.get_connection_list()[0].to_node))
+	var start: Vector2 = graph.get_global_transform_with_canvas().affine_inverse() * (source.get_global_transform_with_canvas() * source.get_output_port_position(0))
+	var end: Vector2 = graph.get_global_transform_with_canvas().affine_inverse() * (target.get_global_transform_with_canvas() * target.get_input_port_position(0))
+	var line: PackedVector2Array = graph.get_connection_line(start, end)
+	var middle: Vector2 = graph.get_global_transform_with_canvas() * ((line[0] + line[-1]) / 2.0)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	click.position = middle
+	graph._input(click)
+	assert(graph.get_connection_list().is_empty())
+	var history: UndoRedo = get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(graph))
+	assert(history.undo())
+	assert(graph.get_connection_list().size() == 1)
+	assert(history.redo())
+	assert(graph.get_connection_list().is_empty())
+	graph.queue_free()
+	print("CELEST GRAPH INTERACTION TEST PASSED")

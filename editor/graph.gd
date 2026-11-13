@@ -21,6 +21,7 @@ signal run_requested(start_node_idx: int)
 @export var detach_icon: Texture2D = preload('res://addons/celest_dialogue_nodes/icons/ExternalLink.svg')
 
 @onready var popup_menu := $PopupMenu
+@onready var connection_preview := $ConnectionPreview
 
 const _duplicate_offset := Vector2(20, 20)
 const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/AddConnection.svg')
@@ -28,6 +29,9 @@ var port_icon_timer := 0.0
 var pressed_output_node: StringName
 var pressed_output_port := -1
 var pressed_output_position := Vector2.ZERO
+var _preview_generation := 0
+var _hovered_output_node: StringName
+var _hovered_output_port := -1
 
 var undo_redo: EditorUndoRedoManager
 var starts: Array[String] = []
@@ -108,14 +112,24 @@ func _center_input_port(node: GraphNode) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_update_connection_preview(event.position, event.button_mask != 0)
 	if (not popup_menu.visible) and request_port > -1:
 		request_node = ''
 		request_port = -1
 	if not is_visible_in_tree() or not event is InputEventMouseButton:
 		return
+	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		_clear_connection_preview()
+		if _disconnect_connection_at(event.position):
+			get_viewport().set_input_as_handled()
+		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_clear_connection_preview()
 		return
 	if event.pressed:
+		_clear_connection_preview()
 		pressed_output_port = -1
 		if not get_global_rect().has_point(event.position):
 			return
@@ -135,7 +149,84 @@ func _input(event: InputEvent) -> void:
 		pressed_output_port = -1
 
 
+func _update_connection_preview(viewport_position: Vector2, dragging: bool = false) -> void:
+	if dragging or not is_visible_in_tree() or popup_menu.visible:
+		_clear_connection_preview()
+		return
+	var local_position := get_global_transform_with_canvas().affine_inverse() * viewport_position
+	if not Rect2(Vector2.ZERO, size).has_point(local_position):
+		_clear_connection_preview()
+		return
+	for node in get_children():
+		if not node is GraphNode or not node.visible:
+			continue
+		for port in node.get_output_port_count():
+			var port_position: Vector2 = node.get_global_transform_with_canvas() * node.get_output_port_position(port)
+			if viewport_position.distance_to(port_position) > 10.0 or not get_connections(node.name, port).is_empty():
+				continue
+			if _hovered_output_node == node.name and _hovered_output_port == port:
+				return
+			_clear_connection_preview()
+			_hovered_output_node = node.name
+			_hovered_output_port = port
+			_measure_connection_preview(node, port, _preview_generation)
+			return
+	_clear_connection_preview()
+
+
+func _clear_connection_preview() -> void:
+	_preview_generation += 1
+	_hovered_output_node = &''
+	_hovered_output_port = -1
+	connection_preview.outline_rect = Rect2()
+
+
+func _measure_connection_preview(source: GraphNode, port: int, generation: int) -> void:
+	var node_type := int(source.name.split('_')[0])
+	if node_type == 0:
+		node_type = 1
+	# Measure an off-screen instance so the outline reflects editor theme,
+	# text scaling, and the default layout of each kind of node.
+	var sample: GraphNode = NodeScenes[node_type].instantiate()
+	sample.position = Vector2(-10000, -10000)
+	sample.modulate.a = 0.0
+	sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	connection_preview.add_child(sample)
+	for step in 4:
+		await get_tree().process_frame
+		if not is_instance_valid(sample):
+			return
+		if not is_instance_valid(source) or generation != _preview_generation:
+			sample.queue_free()
+			return
+		_balance_branch_outputs(sample)
+	if generation == _preview_generation and get_connections(source.name, port).is_empty():
+		var sample_origin: Vector2 = source.get_global_transform_with_canvas() * Vector2(source.size.x + 100.0, 0.0)
+		var sample_end: Vector2 = source.get_global_transform_with_canvas() * (Vector2(source.size.x + 100.0, 0.0) + sample.size)
+		var to_overlay: Transform2D = connection_preview.get_global_transform_with_canvas().affine_inverse()
+		connection_preview.outline_rect = Rect2(to_overlay * sample_origin, (to_overlay * sample_end) - (to_overlay * sample_origin))
+	sample.queue_free()
+
+
+func _disconnect_connection_at(viewport_position: Vector2) -> bool:
+	var graph_position := get_global_transform_with_canvas().affine_inverse() * viewport_position
+	if not Rect2(Vector2.ZERO, size).has_point(graph_position):
+		return false
+	# Do not remove a wire through a node or one of its controls.
+	for node in get_children():
+		if node is GraphNode and node.visible:
+			var node_position: Vector2 = node.get_global_transform_with_canvas().affine_inverse() * viewport_position
+			if Rect2(Vector2.ZERO, node.size).has_point(node_position):
+				return false
+	var connection := get_closest_connection_at_point(graph_position, 8.0)
+	if connection.is_empty():
+		return false
+	_on_disconnection_request(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
+	return true
+
+
 func _create_connected_copy(source_name: StringName, port: int) -> void:
+	_clear_connection_preview()
 	var source := get_node_or_null(NodePath(source_name)) as GraphNode
 	if not source or not get_connections(source_name, port).is_empty():
 		return
@@ -584,7 +675,10 @@ func _on_connection_request(from_node: String, from_port: int, to_node: String, 
 
 
 func _on_disconnection_request(from_node: String, from_port: int, to_node: String, to_port: int) -> void:
-	if not undo_redo: return
+	if not undo_redo:
+		disconnect_node(from_node, from_port, to_node, to_port)
+		_on_modified()
+		return
 	
 	undo_redo.create_action('Disconnect nodes')
 	undo_redo.add_do_method(self, 'disconnect_node', from_node, from_port, to_node, to_port)
@@ -661,4 +755,3 @@ func _on_graph_elements_unlinked_to_frame_request(element: StringName, frame: St
 	undo_redo.add_undo_method(self, '_on_modified')
 	undo_redo.add_undo_method(self, 'attach_node_to_frame', element, frame)
 	undo_redo.commit_action()
-

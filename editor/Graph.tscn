@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/graph.gd" id="1_7isyk"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/connection_preview.gd" id="2_preview"]
 
 [node name="Graph" type="GraphEdit"]
 custom_minimum_size = Vector2(400, 0)
@@ -14,6 +15,17 @@ right_disconnects = true
 zoom_min = 0.5
 zoom_max = 2.0
 script = ExtResource("1_7isyk")
+
+[node name="ConnectionPreview" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = 100
+script = ExtResource("2_preview")
 
 [node name="PopupMenu" type="PopupMenu" parent="."]
 item_count = 9
