@@ -361,7 +361,6 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 	# set nodeId and add to graph
 	new_node.name = (str(id)+'_1') if node_name == '' else node_name
 	add_child(new_node, true)
-	new_node.title += ' #' + new_node.name.split('_')[1]
 	
 	# connect signals
 	connect_node_signals(new_node)

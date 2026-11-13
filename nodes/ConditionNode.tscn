@@ -7,7 +7,7 @@
 custom_minimum_size = Vector2(300, 0)
 offset_right = 300.0
 offset_bottom = 110.0
-title = "ConditionNode"
+title = "Condition"
 slot/0/left_enabled = true
 slot/0/left_type = 0
 slot/0/left_color = Color(1, 1, 1, 1)
