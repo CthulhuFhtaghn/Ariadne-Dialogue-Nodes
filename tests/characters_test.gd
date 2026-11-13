@@ -19,6 +19,8 @@ func test() -> void:
 	var node = graph.add_node(1)
 	node._on_speaker_selected(2)
 	assert(node.cur_speaker == second)
+	assert(node.speaker.get_popup().is_item_radio_checkable(2))
+	assert(node.speaker.get_popup().is_item_checked(2))
 	assert(node.custom_speaker.text == "Bea")
 	assert(node.speaker.get_parent() == node.custom_speaker)
 	var reversed: Array[CelestCharacter] = [second, first]
@@ -55,6 +57,8 @@ func test() -> void:
 	assert(node.custom_speaker.text == "Renamed")
 	node._on_speaker_selected(0)
 	assert(node.custom_speaker.editable)
+	assert(node.custom_speaker.text == "")
+	assert(node.speaker.get_popup().is_item_checked(0))
 	node.custom_speaker.text = "Guest"
 	node._on_custom_speaker_changed("Guest")
 	assert(node._to_dict(graph).speaker == "Guest")

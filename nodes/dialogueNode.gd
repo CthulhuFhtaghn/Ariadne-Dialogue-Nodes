@@ -264,12 +264,13 @@ func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
 		character_list.append(cur_speaker)
 	var popup: PopupMenu = speaker.get_popup()
 	popup.clear()
-	popup.add_item("Custom speaker", 0)
+	popup.add_radio_check_item("Custom character", 0)
 	for index in character_list.size():
 		var character := character_list[index]
-		popup.add_item(character.name if character else "(missing character)", index + 1)
+		popup.add_radio_check_item(character.name if character else "(missing character)", index + 1)
 		if not character:
 			popup.set_item_disabled(index + 1, true)
+	_update_speaker_selection()
 	if cur_speaker:
 		custom_speaker.text = cur_speaker.name
 		last_custom_speaker = cur_speaker.name
@@ -281,17 +282,24 @@ func set_speaker(character: CelestCharacter, custom_text: String = '') -> void:
 	custom_speaker.text = character.name if character else custom_text
 	last_custom_speaker = custom_speaker.text
 	custom_speaker.editable = character == null
+	_update_speaker_selection()
+
+func _update_speaker_selection() -> void:
+	var popup: PopupMenu = speaker.get_popup()
+	var selected_index := character_list.find(cur_speaker) + 1 if cur_speaker else 0
+	for index in popup.item_count:
+		popup.set_item_checked(index, index == selected_index)
 
 func _on_speaker_selected(idx: int) -> void:
 	if not custom_speaker_timer.is_stopped():
 		_on_custom_speaker_timer_timeout()
 	var character: CelestCharacter = character_list[idx - 1] if idx > 0 else null
 	if not undo_redo:
-		set_speaker(character, custom_speaker.text)
+		set_speaker(character, '')
 		modified.emit()
 		return
 	undo_redo.create_action('Set speaker')
-	undo_redo.add_do_method(self, 'set_speaker', character, custom_speaker.text)
+	undo_redo.add_do_method(self, 'set_speaker', character, '')
 	undo_redo.add_do_method(self, '_on_modified')
 	undo_redo.add_undo_method(self, 'set_speaker', cur_speaker, custom_speaker.text)
 	undo_redo.add_undo_method(self, '_on_modified')
