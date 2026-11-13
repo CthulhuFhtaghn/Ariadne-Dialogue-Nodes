@@ -46,7 +46,7 @@ func set_ID(new_id: String) -> void:
 
 
 func _on_browse_button_pressed() -> void:
-	open_dialog.popup_centered()
+	open_dialog.popup_file_dialog()
 
 
 func _on_file_selected(new_path: String) -> void:

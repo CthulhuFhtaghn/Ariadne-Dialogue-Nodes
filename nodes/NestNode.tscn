@@ -41,9 +41,8 @@ text = "ID"
 [node name="ID" type="LineEdit" parent="Body"]
 layout_mode = 2
 
-[node name="OpenDialog" type="FileDialog" parent="."]
+[node name="OpenDialog" type="EditorFileDialog" parent="."]
 title = "Open a DialogueData Resource"
-size = Vector2i(600, 400)
 ok_button_text = "Open"
 mode_overrides_title = false
 file_mode = 0

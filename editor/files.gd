@@ -301,17 +301,17 @@ func _on_toolbar_menu_pressed(id: int) -> void:
 	match( id ):
 		0:
 			# new file
-			new_dialog.popup_centered()
+			new_dialog.popup_file_dialog()
 		1:
 			# open file
-			open_dialog.popup_centered()
+			open_dialog.popup_file_dialog()
 		2:
 			# save file
 			save_file()
 		3:
 			# save as
 			if item_count > 0:
-				save_as_dialog.popup_centered()
+				save_as_dialog.popup_file_dialog()
 		4:
 			# close file
 			close_file()
@@ -328,7 +328,7 @@ func _on_popup_menu_pressed(id: int) -> void:
 		1:
 			# save as
 			if item_count > 0:
-				save_as_dialog.popup_centered()
+				save_as_dialog.popup_file_dialog()
 		2:
 			# close
 			close_file()

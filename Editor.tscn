@@ -148,23 +148,22 @@ item_2/id = 2
 item_3/text = "Close All"
 item_3/id = 3
 
-[node name="NewDialog" type="FileDialog" parent="Main/Workspace/SidePanel/Files" unique_id=651103652]
+[node name="NewDialog" type="EditorFileDialog" parent="Main/Workspace/SidePanel/Files" unique_id=651103652]
 title = "Create a file"
-size = Vector2i(600, 400)
+file_mode = 4
 mode_overrides_title = false
 filters = PackedStringArray("*.tres; Dialogue File")
 
-[node name="OpenDialog" type="FileDialog" parent="Main/Workspace/SidePanel/Files" unique_id=690886910]
+[node name="OpenDialog" type="EditorFileDialog" parent="Main/Workspace/SidePanel/Files" unique_id=690886910]
 title = "Open a file"
-size = Vector2i(600, 400)
 ok_button_text = "Open"
 mode_overrides_title = false
 file_mode = 0
 filters = PackedStringArray("*.tres; Dialogue File")
 
-[node name="SaveDialog" type="FileDialog" parent="Main/Workspace/SidePanel/Files" unique_id=1781936057]
+[node name="SaveDialog" type="EditorFileDialog" parent="Main/Workspace/SidePanel/Files" unique_id=1781936057]
 title = "Save a file"
-size = Vector2i(600, 400)
+file_mode = 4
 mode_overrides_title = false
 filters = PackedStringArray("*.tres; Dialogue File")
 
