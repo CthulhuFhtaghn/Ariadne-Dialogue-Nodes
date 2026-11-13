@@ -77,7 +77,7 @@ func _on_dialogue_list_changed() -> void:
 		queue_save_layout()
 	if not is_instance_valid(editor) or editor.files.item_count != 0:
 		return
-	if EditorInterface.get_inspector().get_edited_object() == editor.characters:
+	if EditorInterface.get_inspector().get_edited_object() is CelestDialogueData:
 		EditorInterface.inspect_object(null, "", true)
 
 
@@ -86,7 +86,9 @@ func _show_dialogue_properties() -> void:
 		return
 	if editor.files.cur_idx < 0:
 		return
-	EditorInterface.inspect_object(editor.characters, "", true)
+	var metadata: Dictionary = editor.files.get_current_metadata()
+	if not metadata.is_empty():
+		EditorInterface.inspect_object(metadata['data'], "", true)
 
 
 func _get_window_layout(configuration: ConfigFile) -> void:
@@ -152,7 +154,9 @@ func _handles(object) -> bool:
 
 func _edit(object) -> void:
 	if object is CelestDialogueData and is_instance_valid(editor):
-		editor.files.open_file(object.resource_path)
+		var current: Dictionary = editor.files.get_current_metadata()
+		if not object.resource_path.is_empty() and (current.is_empty() or current.get('data') != object):
+			editor.files.open_file(object.resource_path)
 
 
 func _save_external_data() -> void:

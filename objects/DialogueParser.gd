@@ -16,8 +16,9 @@ signal option_selected(idx: int)
 ## Triggered when a SignalNode is encountered while processing the dialogue.
 ## Passes a [param value] defined in the SignalNode in the tree.
 signal dialogue_signal(value: String)
-## Triggered by a NamedSignalNode, passing its name and value as strings.
-signal dialogue_named_signal(signal_name: String, value: String)
+## Triggered by a registered signal node, passing its identifier and typed value.
+## Signals without a value pass [code]null[/code] as the value.
+signal dialogue_named_signal(signal_name: String, value: Variant)
 ## Triggered when a variable value is changed.
 ## Passes the [param variable_name] along with it's [param value]
 signal variable_changed(variable_name: String, value)
@@ -198,6 +199,9 @@ func _process_response(dict: Dictionary) -> void:
 
 # Processes the signal node data (dict).
 func _process_signal(dict: Dictionary) -> void:
+	if dict.has('signal_name'):
+		_process_named_signal(dict)
+		return
 	dialogue_signal.emit(dict.signalValue)
 	_proceed(dict.link)
 

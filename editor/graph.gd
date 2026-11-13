@@ -43,6 +43,7 @@ var selected_nodes := []
 var request_node := ''
 var request_port := -1
 var last_character_list: Array[CelestCharacter] = []
+var registered_signals: Array[CelestDialogueSignal] = []
 
 var editor_settings: EditorSettings
 var base_color: Color
@@ -400,6 +401,8 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 			new_node.set_ID('START' + new_node.name.split('_')[1])
 		1: # dialogue node
 			new_node._on_characters_updated(last_character_list)
+		3, 9:
+			new_node.set_registered_signals(registered_signals)
 	
 	return new_node
 
@@ -778,6 +781,13 @@ func _on_characters_updated(character_list: Array[CelestCharacter]) -> void:
 	
 	last_character_list = character_list
 	characters_updated.emit(character_list)
+
+
+func _on_signals_updated(definitions: Array[CelestDialogueSignal]) -> void:
+	registered_signals = definitions.duplicate()
+	for node in get_children():
+		if node.has_method('set_registered_signals'):
+			node.set_registered_signals(registered_signals)
 
 
 func _on_run_requested(node: GraphElement) -> void:

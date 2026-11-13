@@ -9,7 +9,6 @@ extends Control
 @onready var workspace := $Main/Workspace
 @onready var side_panel := $Main/Workspace/SidePanel
 @onready var files := $Main/Workspace/SidePanel/Files
-@onready var characters := $Main/Workspace/SidePanel/Data/Characters
 @onready var panel_toggle := $Main/Statusbar/PanelToggle
 @onready var version_number := $Main/Statusbar/VersionNumber
 @onready var dialogue_background := $DialogueBackground
@@ -45,7 +44,9 @@ func run_tree(start_node_idx: int) -> void:
 	var start_node := graph.get_node(NodePath(graph.starts[start_node_idx]))
 	var data := CelestDialogueData.new()
 	data = start_node.tree_to_data(graph, data)
-	data.characters = characters.get_data()
+	var current: Dictionary = files.get_current_metadata()
+	data.characters = current['data'].characters.duplicate()
+	data.registered_signals = current['data'].registered_signals.duplicate()
 	data.variables = variables.get_data()
 	
 	dialogue_box.data = data
@@ -150,7 +151,7 @@ func _on_dialogue_signal(value: String) -> void:
 		print('Dialogue emitted signal with value:', value)
 
 
-func _on_dialogue_named_signal(signal_name: String, value: String) -> void:
+func _on_dialogue_named_signal(signal_name: String, value: Variant) -> void:
 	if _debug:
 		print('Dialogue emitted signal:', signal_name, ', value:', value)
 

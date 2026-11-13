@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/editor.gd" id="1_3rdab"]
-[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/characters.gd" id="1_k6kh1"]
 [ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Reload.svg" id="2_1rash"]
 [ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/files.gd" id="2_7c672"]
 [ext_resource type="Texture2D" path="res://addons/celest_dialogue_nodes/icons/Folder.svg" id="3_lyina"]
@@ -177,9 +176,6 @@ dialog_autowrap = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
-
-[node name="Characters" type="Node" parent="Main/Workspace/SidePanel/Data" unique_id=601208980]
-script = ExtResource("1_k6kh1")
 
 [node name="Statusbar" type="HBoxContainer" parent="Main" unique_id=1048095969]
 custom_minimum_size = Vector2(0, 38)

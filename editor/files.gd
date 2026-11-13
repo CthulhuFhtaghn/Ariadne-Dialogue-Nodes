@@ -21,6 +21,7 @@ const GraphScene := preload('res://addons/celest_dialogue_nodes/editor/Graph.tsc
 var file_icon := preload('res://addons/celest_dialogue_nodes/icons/Script.svg')
 var cur_idx := -1
 var deletion_queue := []
+var _watched_resources: Array[Resource] = []
 
 
 func _ready() -> void:
@@ -29,7 +30,16 @@ func _ready() -> void:
 	confirm_dialog.add_button('Discard', true, 'discard_file')
 	confirm_dialog.add_cancel_button('Cancel')
 	
-	data_container.get_node('Characters').modified.connect(_on_data_modified)
+	if Engine.is_editor_hint():
+		EditorInterface.get_inspector().property_edited.connect(_on_inspector_property_edited)
+
+
+func _exit_tree() -> void:
+	_unwatch_resources()
+	if Engine.is_editor_hint():
+		var inspector := EditorInterface.get_inspector()
+		if inspector.property_edited.is_connected(_on_inspector_property_edited):
+			inspector.property_edited.disconnect(_on_inspector_property_edited)
 
 
 func create_entry(file_name: String, path: String, data: CelestDialogueData) -> void:
@@ -46,7 +56,7 @@ func create_entry(file_name: String, path: String, data: CelestDialogueData) -> 
 		var metadata := {
 			'display_name': file_name,
 			'path': path,
-			'characters': data.characters,
+			'data': data,
 			'variables': null,
 			'graph': null,
 			'modified': false
@@ -103,11 +113,10 @@ func new_file(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
 	var data := CelestDialogueData.new()
 	
-	# create entry for file
-	create_entry(file_name, path, data)
-	
 	# save dialogue data to file
 	ResourceSaver.save(data, path)
+	# create entry for file
+	create_entry(file_name, path, data)
 	
 	if editor._debug:
 		print('File created: ', path)
@@ -132,11 +141,11 @@ func save_file(idx := cur_idx) -> void:
 	
 	var metadata := get_item_metadata(idx)
 	
-	var data: CelestDialogueData = metadata['graph'].get_data()
-	if idx == cur_idx:
-		data.characters = data_container.get_node('Characters').get_data()
-	else:
-		data.characters = metadata['characters']
+	var data: CelestDialogueData = metadata['data']
+	var graph_data: CelestDialogueData = metadata['graph'].get_data()
+	data.starts = graph_data.starts
+	data.nodes = graph_data.nodes
+	data.strays = graph_data.strays
 	data.variables = metadata['variables'].get_data()
 	
 	# save to file
@@ -145,9 +154,6 @@ func save_file(idx := cur_idx) -> void:
 	
 	# toggle modified flag
 	set_modified(idx, false)
-	
-	# load new resource so Godot knows to replace it
-	var _data := ResourceLoader.load(metadata['path'], '', ResourceLoader.CACHE_MODE_REPLACE)
 	
 	if editor._debug:
 		print('File saved: ', metadata['path'])
@@ -158,14 +164,13 @@ func save_as(path: String) -> void:
 	var metadata := get_item_metadata(cur_idx)
 	
 	var data: CelestDialogueData = metadata['graph'].get_data()
-	data.characters = data_container.get_node('Characters').get_data()
+	data.characters = metadata['data'].characters.duplicate()
+	data.registered_signals = metadata['data'].registered_signals.duplicate()
 	data.variables = metadata['variables'].get_data()
-	
-	# create entry for file
-	create_entry(file_name, path, data)
-	
 	# save dialogue data to file
 	ResourceSaver.save(data, path)
+	# create entry for file
+	create_entry(file_name, path, data)
 	
 	if editor._debug:
 		print('File saved as: ', path)
@@ -190,6 +195,7 @@ func close_file(idx := cur_idx) -> void:
 	
 	if idx == cur_idx:
 		if item_count == 1:
+			_unwatch_resources()
 			cur_idx = -1
 		elif idx == 0:
 			switch_file(1)
@@ -226,6 +232,7 @@ func close_all() -> void:
 		return
 	
 	# delete if none are modified
+	_unwatch_resources()
 	cur_idx = -1 
 	for idx in range(item_count):
 		close_file(0)
@@ -247,24 +254,59 @@ func switch_file(idx: int, ensure_path := '') -> void:
 		var cur_metadata := get_item_metadata(cur_idx)
 		if workspace.has_node('Graph'):
 			editor.add_menu.get_popup().id_pressed.disconnect(cur_metadata['graph']._on_add_menu_pressed)
-			data_container.get_node('Characters').characters_updated.disconnect(cur_metadata['graph']._on_characters_updated)
 			workspace.remove_child(cur_metadata['graph'])
 		if data_container.has_node('Variables'):
 			data_container.remove_child(cur_metadata['variables'])
-		cur_metadata['characters'] = data_container.get_node('Characters').get_data()
-		set_item_metadata(cur_idx, cur_metadata)
+	_unwatch_resources()
 	
 	# add new nodes
-	data_container.get_node('Characters').characters_updated.connect(new_metadata['graph']._on_characters_updated)
 	workspace.add_child(new_metadata['graph'])
-	data_container.get_node('Characters').load_data(new_metadata['characters'])
 	editor.add_menu.get_popup().id_pressed.connect(new_metadata['graph']._on_add_menu_pressed)
 	data_container.add_child(new_metadata['variables'])
 	
 	cur_idx = idx
 	select(idx)
+	_refresh_dialogue_properties(false)
 	
 	file_switched.emit()
+
+
+func _unwatch_resources() -> void:
+	for resource in _watched_resources:
+		if is_instance_valid(resource) and resource.changed.is_connected(_on_dialogue_resource_changed):
+			resource.changed.disconnect(_on_dialogue_resource_changed)
+	_watched_resources.clear()
+
+
+func _refresh_dialogue_properties(mark_modified := true) -> void:
+	if cur_idx < 0 or cur_idx >= item_count:
+		return
+	var metadata := get_item_metadata(cur_idx)
+	var data: CelestDialogueData = metadata['data']
+	_unwatch_resources()
+	var resources: Array[Resource] = [data]
+	for character in data.characters:
+		if character and not resources.has(character):
+			resources.append(character)
+	for definition in data.registered_signals:
+		if definition and not resources.has(definition):
+			resources.append(definition)
+	for resource in resources:
+		resource.changed.connect(_on_dialogue_resource_changed)
+	_watched_resources = resources
+	metadata['graph']._on_characters_updated(data.characters)
+	metadata['graph']._on_signals_updated(data.registered_signals)
+	if mark_modified:
+		_on_data_modified()
+
+
+func _on_dialogue_resource_changed() -> void:
+	_refresh_dialogue_properties()
+
+
+func _on_inspector_property_edited(_property: String) -> void:
+	if cur_idx >= 0 and EditorInterface.get_inspector().get_edited_object() == get_item_metadata(cur_idx)['data']:
+		_refresh_dialogue_properties()
 
 
 func set_modified(idx: int, value: bool) -> void:
