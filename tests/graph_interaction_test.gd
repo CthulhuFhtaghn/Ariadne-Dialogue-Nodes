@@ -5,6 +5,7 @@ func _enter_tree() -> void:
 	call_deferred("_run_interaction_test")
 
 func _run_interaction_test() -> void:
+	await _test_connected_node_obstacles()
 	for id in [0, 1, 3, 4, 5, 6, 7, 9]:
 		var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
 		get_tree().root.add_child(graph)
@@ -103,3 +104,47 @@ func _run_interaction_test() -> void:
 	assert(graph.get_connection_list().is_empty())
 	graph.queue_free()
 	print("CELEST GRAPH INTERACTION TEST PASSED")
+
+
+func _test_connected_node_obstacles() -> void:
+	for port_index in [0, 1]:
+		var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		get_tree().root.add_child(graph)
+		graph.size = Vector2(2000, 1200)
+		var source = graph.add_node(5, "", Vector2(100, 400))
+		for i in 8:
+			await get_tree().process_frame
+			graph._refresh_output_icons()
+		var initial: Vector2 = source.position_offset + Vector2(source.size.x + 100.0, (source.size.y - 240.0) / 2.0)
+		var obstacle = graph.add_node(1, "", initial)
+		for i in 4: await get_tree().process_frame
+		var port_position: Vector2 = source.get_global_transform_with_canvas() * source.get_output_port_position(port_index)
+		graph._update_connection_preview(port_position)
+		for i in 6: await get_tree().process_frame
+		var preview: Rect2 = graph.connection_preview.outline_rect
+		graph._create_connected_copy(source.name, port_index)
+		for i in 9: await get_tree().process_frame
+		var target = graph.get_node(NodePath(graph.get_connection_list()[0].to_node))
+		assert(not Rect2(target.position_offset, target.size).intersects(Rect2(obstacle.position_offset, obstacle.size)))
+		assert(target.position_offset.y < obstacle.position_offset.y if port_index == 0 else target.position_offset.y > obstacle.position_offset.y)
+		var to_overlay: Transform2D = graph.connection_preview.get_global_transform_with_canvas().affine_inverse()
+		assert(preview.position.distance_to(to_overlay * (target.get_global_transform_with_canvas() * Vector2.ZERO)) < 2.0)
+		graph.queue_free()
+		await get_tree().process_frame
+	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	get_tree().root.add_child(graph)
+	var source = graph.add_node(5, "", Vector2(100, 400))
+	for i in 8:
+		await get_tree().process_frame
+		graph._refresh_output_icons()
+	var target_size := Vector2(300, 240)
+	var initial: Vector2 = source.position_offset + Vector2(source.size.x + 100.0, (source.size.y - target_size.y) / 2.0)
+	graph.add_node(1, "", initial)
+	graph.add_node(1, "", initial + Vector2(0, -260))
+	for i in 4: await get_tree().process_frame
+	assert(graph._connected_node_position(source, 0, target_size).y > initial.y)
+	graph.add_node(1, "", initial + Vector2(0, 260))
+	for i in 4: await get_tree().process_frame
+	var current_initial: Vector2 = source.position_offset + Vector2(source.size.x + 100.0, (source.size.y - target_size.y) / 2.0)
+	assert(graph._connected_node_position(source, 0, target_size) == current_initial)
+	graph.queue_free()

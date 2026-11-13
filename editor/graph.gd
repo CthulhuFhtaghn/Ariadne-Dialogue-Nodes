@@ -204,7 +204,7 @@ func _measure_connection_preview(source: GraphNode, port: int, generation: int) 
 		_center_input_port(sample)
 	if generation == _preview_generation and get_connections(source.name, port).is_empty():
 		_default_node_sizes[node_type] = sample.size
-		var preview_offset := Vector2(source.size.x + 100.0, (source.size.y - sample.size.y) / 2.0)
+		var preview_offset := _connected_node_position(source, port, sample.size) - source.position_offset
 		var sample_origin: Vector2 = source.get_global_transform_with_canvas() * preview_offset
 		var sample_end: Vector2 = source.get_global_transform_with_canvas() * (preview_offset + sample.size)
 		var to_overlay: Transform2D = connection_preview.get_global_transform_with_canvas().affine_inverse()
@@ -220,6 +220,32 @@ func _measure_connection_preview(source: GraphNode, port: int, generation: int) 
 				points.append(to_overlay * (graph_transform * point))
 			connection_preview.connection_points = points
 	sample.queue_free()
+
+
+func _connected_node_position(source: GraphNode, port: int, target_size: Vector2, ignored_node: GraphElement = null) -> Vector2:
+	var position := source.position_offset + Vector2(source.size.x + 100.0, (source.size.y - target_size.y) / 2.0)
+	var initial_rect := Rect2(position, target_size)
+	var obstacle: GraphNode
+	for child in get_children():
+		if child is GraphNode and child != ignored_node and child.visible and initial_rect.intersects(Rect2(child.position_offset, child.size)):
+			obstacle = child
+			break
+	if not obstacle:
+		return position
+	const GAP := 20.0
+	var above := Vector2(position.x, obstacle.position_offset.y - target_size.y - GAP)
+	var below := Vector2(position.x, obstacle.position_offset.y + obstacle.size.y + GAP)
+	var prefer_below := source.get_output_port_count() > 1 and port > (source.get_output_port_count() - 1) / 2.0
+	var candidates := [below, above] if prefer_below else [above, below]
+	for candidate in candidates:
+		var free := true
+		for child in get_children():
+			if child is GraphNode and child != ignored_node and child.visible and Rect2(candidate, target_size).intersects(Rect2(child.position_offset, child.size)):
+				free = false
+				break
+		if free:
+			return candidate
+	return position
 
 
 func _disconnect_connection_at(viewport_position: Vector2) -> bool:
@@ -255,14 +281,13 @@ func _create_connected_copy(source_name: StringName, port: int) -> void:
 		var sample: GraphNode = NodeScenes[node_type].instantiate()
 		target_size = sample.size.max(sample.custom_minimum_size)
 		sample.free()
-	var source_center_y := source.position_offset.y + source.size.y / 2.0
-	cursor_pos = Vector2(source.position_offset.x + source.size.x + 100.0, source_center_y - target_size.y / 2.0)
+	cursor_pos = _connected_node_position(source, port, target_size)
 	var created := _on_add_menu_pressed(node_type)
 	if created:
-		_finish_centering_connected_node(created, cursor_pos, source)
+		_finish_centering_connected_node(created, cursor_pos, source, port)
 
 
-func _finish_centering_connected_node(node: GraphElement, initial_position: Vector2, source: GraphNode) -> void:
+func _finish_centering_connected_node(node: GraphElement, initial_position: Vector2, source: GraphNode, port: int) -> void:
 	# Let the editor theme and any automatic port layout finish sizing the node.
 	for step in 6:
 		await get_tree().process_frame
@@ -273,8 +298,7 @@ func _finish_centering_connected_node(node: GraphElement, initial_position: Vect
 	await get_tree().process_frame
 	if not is_instance_valid(node) or not is_instance_valid(source) or node.get_parent() != self or node.position_offset != initial_position:
 		return
-	var source_center_y := source.position_offset.y + source.size.y / 2.0
-	node.position_offset.y = source_center_y - node.size.y / 2.0
+	node.position_offset = _connected_node_position(source, port, node.size, node)
 
 
 func get_data() -> CelestDialogueData:
