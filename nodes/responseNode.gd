@@ -13,6 +13,7 @@ var options: Array = []
 var empty_option: BoxContainer
 var first_option_index := 1
 var base_color: Color = Color.WHITE
+var _reordering := false
 
 func _ready() -> void:
 	add_option($Option)
@@ -54,6 +55,11 @@ func add_option(option: BoxContainer, to_idx := -1) -> void:
 	option.modified.connect(_on_modified)
 	option.text_changed.connect(_on_option_text_changed.bind(option))
 	option.focus_exited.connect(_on_option_focus_exited.bind(option))
+	option.move_requested.connect(_on_move_requested.bind(option))
+	option.delete_requested.connect(_on_delete_requested.bind(option))
+	option.get_node('MoveUp').show()
+	option.get_node('MoveDown').show()
+	option.get_node('Delete').show()
 	options.append(option)
 	
 	# sort options in the array
@@ -62,6 +68,8 @@ func add_option(option: BoxContainer, to_idx := -1) -> void:
 		)
 	
 	# shift slot connections
+	if _reordering:
+		return
 	var index := options.find(option)
 	for i in range(options.size() - 1, index, -1):
 		if options[i].text != '':
@@ -71,22 +79,107 @@ func add_option(option: BoxContainer, to_idx := -1) -> void:
 func remove_option(option: BoxContainer) -> void:
 	# shift slot connections
 	var index := options.find(option)
-	for i in range(index, options.size() - 1):
-		if options[i + 1].text != '':
-			connection_shift_request.emit(name, i + 1, i)
+	if not _reordering:
+		for i in range(index, options.size() - 1):
+			if options[i + 1].text != '':
+				connection_shift_request.emit(name, i + 1, i)
 	
 	options.erase(option)
 	option.modified.disconnect(_on_modified)
 	option.text_changed.disconnect(_on_option_text_changed.bind(option))
 	option.focus_exited.disconnect(_on_option_focus_exited.bind(option))
+	option.move_requested.disconnect(_on_move_requested.bind(option))
+	option.delete_requested.disconnect(_on_delete_requested.bind(option))
 	
 	if option.get_parent() == self: remove_child(option)
 
 
 func update_slots() -> void:
+	clear_all_slots()
 	set_slot($Body.get_index(), true, 0, base_color, false, 0, base_color)
-	for option in options:
+	for index in options.size():
+		var option = options[index]
 		set_slot(option.get_index(), false, 0, base_color, option.text != '', 0, base_color)
+		option.get_node('MoveUp').disabled = index == 0 or option.text.is_empty()
+		option.get_node('MoveDown').disabled = index + 1 >= options.size() or options[index + 1].text.is_empty() or option.text.is_empty()
+		option.get_node('Delete').disabled = option.text.is_empty()
+
+
+func _answer_links() -> Dictionary:
+	var links := {}
+	var graph := get_parent() as GraphEdit
+	if graph:
+		for connection in graph.get_connection_list():
+			if connection.from_node == name and connection.from_port < options.size():
+				links[options[connection.from_port]] = connection.duplicate()
+	return links
+
+
+func _apply_answer_order(order: Array, links: Dictionary) -> void:
+	var graph := get_parent() as GraphEdit
+	if graph:
+		for connection in graph.get_connection_list():
+			if connection.from_node == name:
+				graph.disconnect_node(name, connection.from_port, connection.to_node, connection.to_port)
+	_reordering = true
+	for option in options.duplicate():
+		if not order.has(option):
+			remove_option(option)
+	for option in order:
+		if not options.has(option):
+			add_option(option)
+		option.set_text(option.text)
+	options = order.duplicate()
+	for index in options.size():
+		move_child(options[index], first_option_index + index)
+	_reordering = false
+	update_slots()
+	if graph:
+		for index in options.size():
+			if links.has(options[index]):
+				var connection: Dictionary = links[options[index]]
+				graph.connect_node(name, index, connection.to_node, connection.to_port)
+	modified.emit()
+
+
+func _change_answer_order(new_order: Array, action: String) -> void:
+	var old_order := options.duplicate()
+	var links := _answer_links()
+	if not undo_redo:
+		_apply_answer_order(new_order, links)
+		return
+	undo_redo.create_action(action)
+	undo_redo.add_do_method(self, '_apply_answer_order', new_order, links)
+	undo_redo.add_undo_method(self, '_apply_answer_order', old_order, links)
+	for option in old_order:
+		if not new_order.has(option):
+			undo_redo.add_undo_reference(option)
+	for option in new_order:
+		if not old_order.has(option):
+			undo_redo.add_do_reference(option)
+	undo_redo.commit_action()
+
+
+func _on_move_requested(direction: int, option: BoxContainer) -> void:
+	var index := options.find(option)
+	var destination := index + direction
+	if index < 0 or destination < 0 or destination >= options.size() or options[destination].text.is_empty():
+		return
+	var order := options.duplicate()
+	order[index] = order[destination]
+	order[destination] = option
+	_change_answer_order(order, 'Move answer')
+
+
+func _on_delete_requested(option: BoxContainer) -> void:
+	if not options.has(option) or option.text.is_empty():
+		return
+	var order := options.duplicate()
+	order.erase(option)
+	if order.is_empty() or not order[-1].text.is_empty():
+		var blank := OptionScene.instantiate()
+		order.append(blank)
+	_change_answer_order(order, 'Delete answer')
 
 
 func _on_option_text_changed(new_text: String, option: BoxContainer) -> void:
@@ -149,29 +242,9 @@ func _on_option_text_changed(new_text: String, option: BoxContainer) -> void:
 
 func _on_option_focus_exited(option: BoxContainer) -> void:
 	if not undo_redo: return
-	
-	# case 2: remove option when focus exits
 	if option == empty_option:
-		var idx := option.get_index()
-		
-		disconnection_from_request.emit(name, idx - first_option_index)
-		
-		undo_redo.create_action('Remove option')
-		undo_redo.add_do_method(self, 'remove_option', option)
-		# if the last option has some text, then create a new empty option
-		if options[-1].text != '':
-			var new_option = OptionScene.instantiate()
-			undo_redo.add_do_method(self, 'add_option', new_option)
-			undo_redo.add_do_reference(new_option)
-			undo_redo.add_undo_method(self, 'remove_option', new_option)
-		undo_redo.add_do_method(self, 'update_slots')
-		undo_redo.add_do_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, 'add_option', option, idx)
-		undo_redo.add_undo_method(option, 'set_text', option.text)
-		undo_redo.add_undo_method(self, 'update_slots')
-		undo_redo.commit_action()
 		empty_option = null
+		_on_delete_requested(option)
 
 
 func _on_modified() -> void:

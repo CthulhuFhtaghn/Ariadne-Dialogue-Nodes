@@ -103,6 +103,11 @@ keep_pressed_outside = true
 text = "Run"
 switch_on_hover = true
 
+[node name="Stop" type="Button" parent="Main/ToolBar"]
+visible = false
+layout_mode = 2
+text = "Stop"
+
 [node name="DebugMenu" type="MenuButton" parent="Main/ToolBar" unique_id=1879835182]
 layout_mode = 2
 focus_mode = 2
@@ -177,6 +182,55 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 3
 
+[node name="Tools" type="TabContainer" parent="Main/Workspace/SidePanel/Data"]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Search" type="VBoxContainer" parent="Main/Workspace/SidePanel/Data/Tools"]
+layout_mode = 2
+
+[node name="Query" type="LineEdit" parent="Main/Workspace/SidePanel/Data/Tools/Search"]
+layout_mode = 2
+placeholder_text = "Search dialogue, speaker or signal"
+clear_button_enabled = true
+
+[node name="Results" type="ItemList" parent="Main/Workspace/SidePanel/Data/Tools/Search"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Problems" type="VBoxContainer" parent="Main/Workspace/SidePanel/Data/Tools"]
+layout_mode = 2
+
+[node name="Check" type="Button" parent="Main/Workspace/SidePanel/Data/Tools/Problems"]
+layout_mode = 2
+text = "Check dialogue"
+
+[node name="Results" type="ItemList" parent="Main/Workspace/SidePanel/Data/Tools/Problems"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Trace" type="VBoxContainer" parent="Main/Workspace/SidePanel/Data/Tools"]
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Main/Workspace/SidePanel/Data/Tools/Trace"]
+layout_mode = 2
+text = "Run a Start node to trace execution"
+autowrap_mode = 2
+
+[node name="Results" type="ItemList" parent="Main/Workspace/SidePanel/Data/Tools/Trace"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SignalRemoval" type="ConfirmationDialog" parent="."]
+title = "Remove registered signal?"
+dialog_autowrap = true
+
+[node name="RunConfirmation" type="ConfirmationDialog" parent="."]
+title = "Dialogue has problems"
+dialog_autowrap = true
+ok_button_text = "Run anyway"
+
 [node name="Statusbar" type="HBoxContainer" parent="Main" unique_id=1048095969]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
@@ -200,6 +254,7 @@ underline = 1
 [node name="DialogueBackground" type="Panel" parent="." unique_id=616247308]
 visible = false
 modulate = Color(0, 0, 0, 0.501961)
+mouse_filter = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -226,6 +281,7 @@ script = ExtResource("8_njjsn")
 custom_effects = Array[RichTextEffect]([SubResource("RichTextEffect_ogokn"), SubResource("RichTextEffect_w8v0c"), SubResource("RichTextEffect_vxsx5")])
 
 [connection signal="about_to_popup" from="Main/ToolBar/RunMenu" to="." method="_on_run_menu_about_to_popup"]
+[connection signal="pressed" from="Main/ToolBar/Stop" to="." method="_on_stop_pressed"]
 [connection signal="empty_clicked" from="Main/Workspace/SidePanel/Files" to="Main/Workspace/SidePanel/Files" method="_on_empty_clicked"]
 [connection signal="file_list_changed" from="Main/Workspace/SidePanel/Files" to="." method="_on_files_changed"]
 [connection signal="file_switched" from="Main/Workspace/SidePanel/Files" to="." method="_on_files_changed"]
@@ -240,3 +296,10 @@ custom_effects = Array[RichTextEffect]([SubResource("RichTextEffect_ogokn"), Sub
 [connection signal="pressed" from="Main/Statusbar/PanelToggle" to="." method="_on_files_toggle_button_pressed"]
 [connection signal="pressed" from="Main/Statusbar/VersionNumber" to="." method="_on_version_number_pressed"]
 [connection signal="gui_input" from="DialogueBackground" to="." method="_on_dialogue_background_input"]
+[connection signal="text_changed" from="Main/Workspace/SidePanel/Data/Tools/Search/Query" to="." method="_on_search_changed"]
+[connection signal="item_selected" from="Main/Workspace/SidePanel/Data/Tools/Search/Results" to="." method="_on_search_result_selected"]
+[connection signal="pressed" from="Main/Workspace/SidePanel/Data/Tools/Problems/Check" to="." method="_on_check_pressed"]
+[connection signal="item_selected" from="Main/Workspace/SidePanel/Data/Tools/Problems/Results" to="." method="_on_problem_selected"]
+[connection signal="item_selected" from="Main/Workspace/SidePanel/Data/Tools/Trace/Results" to="." method="_on_trace_selected"]
+[connection signal="confirmed" from="RunConfirmation" to="." method="_on_run_confirmed"]
+[connection signal="canceled" from="RunConfirmation" to="." method="_on_run_canceled"]

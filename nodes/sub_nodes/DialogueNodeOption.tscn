@@ -19,6 +19,24 @@ layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Option Text"
 
+[node name="MoveUp" type="Button" parent="."]
+visible = false
+layout_mode = 2
+text = "↑"
+tooltip_text = "Move answer up"
+
+[node name="MoveDown" type="Button" parent="."]
+visible = false
+layout_mode = 2
+text = "↓"
+tooltip_text = "Move answer down"
+
+[node name="Delete" type="Button" parent="."]
+visible = false
+layout_mode = 2
+text = "×"
+tooltip_text = "Delete answer"
+
 [node name="FilterPanel" type="PopupPanel" parent="."]
 position = Vector2i(0, 50)
 size = Vector2i(300, 32)
@@ -33,4 +51,7 @@ offset_bottom = 28.0
 [connection signal="pressed" from="FilterButton" to="." method="_on_filter_button_pressed"]
 [connection signal="focus_exited" from="LineEdit" to="." method="_on_text_focus_exited"]
 [connection signal="text_changed" from="LineEdit" to="." method="_on_text_changed"]
+[connection signal="pressed" from="MoveUp" to="." method="_on_move_up"]
+[connection signal="pressed" from="MoveDown" to="." method="_on_move_down"]
+[connection signal="pressed" from="Delete" to="." method="_on_delete"]
 [connection signal="modified" from="FilterPanel/ConditionList" to="." method="_on_modified"]

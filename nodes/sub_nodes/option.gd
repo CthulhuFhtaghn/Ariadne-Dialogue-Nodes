@@ -3,6 +3,8 @@ extends HBoxContainer
 
 signal modified
 signal text_changed(new_text: String)
+signal move_requested(direction: int)
+signal delete_requested
 
 @onready var line_edit := $LineEdit
 @onready var filter_button := $FilterButton
@@ -46,6 +48,18 @@ func _on_text_changed(new_text: String) -> void:
 
 func _on_text_focus_exited() -> void:
 	focus_exited.emit()
+
+
+func _on_move_up() -> void:
+	move_requested.emit(-1)
+
+
+func _on_move_down() -> void:
+	move_requested.emit(1)
+
+
+func _on_delete() -> void:
+	delete_requested.emit()
 
 
 func _on_modified() -> void:

@@ -22,6 +22,12 @@ var file_icon := preload('res://addons/celest_dialogue_nodes/icons/Script.svg')
 var cur_idx := -1
 var deletion_queue := []
 var _watched_resources: Array[Resource] = []
+var _signal_names := {}
+var _known_signals: Array[CelestDialogueSignal] = []
+var _observed_data: CelestDialogueData
+var _pending_signal_list: Array[CelestDialogueSignal] = []
+var _pending_signal_data: CelestDialogueData
+var _allow_signal_list_change := false
 
 
 func _ready() -> void:
@@ -32,10 +38,15 @@ func _ready() -> void:
 	
 	if Engine.is_editor_hint():
 		EditorInterface.get_inspector().property_edited.connect(_on_inspector_property_edited)
+	editor.get_node('SignalRemoval').confirmed.connect(_on_signal_removal_confirmed)
+	editor.get_node('SignalRemoval').canceled.connect(_on_signal_removal_canceled)
 
 
 func _exit_tree() -> void:
 	_unwatch_resources()
+	_observed_data = null
+	_known_signals.clear()
+	_signal_names.clear()
 	if Engine.is_editor_hint():
 		var inspector := EditorInterface.get_inspector()
 		if inspector.property_edited.is_connected(_on_inspector_property_edited):
@@ -138,6 +149,8 @@ func open_file(path: String) -> void:
 
 func save_file(idx := cur_idx) -> void:
 	if idx < 0: return
+	if idx == cur_idx:
+		editor._validate_graph(false)
 	
 	var metadata := get_item_metadata(idx)
 	
@@ -248,6 +261,9 @@ func switch_file(idx: int, ensure_path := '') -> void:
 	# ensure the path is the same
 	if ensure_path != '' and new_metadata['path'] != ensure_path:
 		return
+	if _pending_signal_data:
+		editor.get_node('SignalRemoval').hide()
+		_on_signal_removal_canceled()
 	
 	# remove previous nodes if any and update character metadata
 	if cur_idx > -1:
@@ -273,7 +289,11 @@ func switch_file(idx: int, ensure_path := '') -> void:
 
 func _unwatch_resources() -> void:
 	for resource in _watched_resources:
-		if is_instance_valid(resource) and resource.changed.is_connected(_on_dialogue_resource_changed):
+		if not is_instance_valid(resource): continue
+		if resource is CelestDialogueSignal:
+			var callback := _on_signal_definition_changed.bind(resource)
+			if resource.changed.is_connected(callback): resource.changed.disconnect(callback)
+		elif resource.changed.is_connected(_on_dialogue_resource_changed):
 			resource.changed.disconnect(_on_dialogue_resource_changed)
 	_watched_resources.clear()
 
@@ -283,6 +303,24 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 		return
 	var metadata := get_item_metadata(cur_idx)
 	var data: CelestDialogueData = metadata['data']
+	if data != _observed_data:
+		_observed_data = data
+		_known_signals = data.registered_signals.duplicate()
+		_signal_names.clear()
+	elif not _allow_signal_list_change:
+		var removed: Array[CelestDialogueSignal] = []
+		for definition in _known_signals:
+			if definition and not data.registered_signals.has(definition): removed.append(definition)
+		var used := _signal_uses(metadata['graph'], removed, data.registered_signals)
+		if not used.is_empty():
+			_pending_signal_list = data.registered_signals.duplicate()
+			_pending_signal_data = data
+			data.registered_signals = _known_signals.duplicate()
+			data.notify_property_list_changed()
+			var dialog: ConfirmationDialog = editor.get_node('SignalRemoval')
+			dialog.dialog_text = 'These signal nodes will lose their registered signal:\n\n' + '\n'.join(used) + '\n\nRemove the signal anyway?'
+			dialog.popup_centered()
+	_known_signals = data.registered_signals.duplicate()
 	_unwatch_resources()
 	var resources: Array[Resource] = [data]
 	for character in data.characters:
@@ -292,7 +330,11 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 		if definition and not resources.has(definition):
 			resources.append(definition)
 	for resource in resources:
-		resource.changed.connect(_on_dialogue_resource_changed)
+		if resource is CelestDialogueSignal:
+			resource.changed.connect(_on_signal_definition_changed.bind(resource))
+			_signal_names[resource] = resource.identifier
+		else:
+			resource.changed.connect(_on_dialogue_resource_changed)
 	_watched_resources = resources
 	metadata['graph']._on_characters_updated(data.characters)
 	metadata['graph']._on_signals_updated(data.registered_signals)
@@ -302,6 +344,72 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 
 func _on_dialogue_resource_changed() -> void:
 	_refresh_dialogue_properties()
+
+
+func _signal_uses(graph: GraphEdit, definitions: Array[CelestDialogueSignal], remaining: Array[CelestDialogueSignal]) -> PackedStringArray:
+	var result := PackedStringArray()
+	for node in graph.get_children():
+		if not node.has_method('set_registered_signals'): continue
+		for definition in definitions:
+			var still_registered := false
+			for other in remaining:
+				if other and other.identifier == definition.identifier:
+					still_registered = true
+					break
+			if not still_registered and not definition.identifier.is_empty() and node.signal_id == definition.identifier:
+				result.append('%s (%s): %s' % [node.title, node.name, definition.identifier])
+	return result
+
+
+func _on_signal_definition_changed(definition: CelestDialogueSignal) -> void:
+	if cur_idx < 0: return
+	var old_name: String = _signal_names.get(definition, definition.identifier)
+	var new_name := definition.identifier
+	var data: CelestDialogueData = get_item_metadata(cur_idx)['data']
+	var ambiguous := false
+	for other in data.registered_signals:
+		if other and other != definition and other.identifier == old_name:
+			ambiguous = true
+	if old_name != new_name and not old_name.is_empty() and not ambiguous:
+		for node in get_item_metadata(cur_idx)['graph'].get_children():
+			if node.has_method('set_registered_signals') and node.signal_id == old_name:
+				node._set_state(new_name, node.value, node.legacy)
+	_refresh_dialogue_properties()
+
+
+func _set_signal_list(data: CelestDialogueData, definitions: Array[CelestDialogueSignal]) -> void:
+	_allow_signal_list_change = true
+	data.registered_signals = definitions.duplicate()
+	data.notify_property_list_changed()
+	if data == _observed_data:
+		_refresh_dialogue_properties()
+	else:
+		for index in item_count:
+			if get_item_metadata(index)['data'] == data:
+				set_modified(index, true)
+				break
+	_allow_signal_list_change = false
+
+
+func _on_signal_removal_confirmed() -> void:
+	if cur_idx < 0 or _pending_signal_data != get_item_metadata(cur_idx)['data']: return
+	var data: CelestDialogueData = get_item_metadata(cur_idx)['data']
+	var previous := data.registered_signals.duplicate()
+	var next := _pending_signal_list.duplicate()
+	_pending_signal_list.clear()
+	_pending_signal_data = null
+	if editor.undo_redo:
+		editor.undo_redo.create_action('Remove registered signal')
+		editor.undo_redo.add_do_method(self, '_set_signal_list', data, next)
+		editor.undo_redo.add_undo_method(self, '_set_signal_list', data, previous)
+		editor.undo_redo.commit_action()
+	else:
+		_set_signal_list(data, next)
+
+
+func _on_signal_removal_canceled() -> void:
+	_pending_signal_list.clear()
+	_pending_signal_data = null
 
 
 func _on_inspector_property_edited(_property: String) -> void:

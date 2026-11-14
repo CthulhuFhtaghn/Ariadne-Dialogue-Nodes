@@ -318,6 +318,10 @@ func get_data() -> CelestDialogueData:
 			data.strays.append(node.name)
 			data.nodes[node.name] = node._to_dict(self)
 			data.nodes[node.name]['offset'] = node.position_offset
+		elif node is GraphNode and String(node.name).begins_with('0_') and not data.starts.values().has(String(node.name)):
+			# Duplicate start IDs cannot both be dictionary keys. Keep the other
+			# start in the graph so validation does not turn a save into data loss.
+			data.strays.append(node.name)
 	
 	return data
 

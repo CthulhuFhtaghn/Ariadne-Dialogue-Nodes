@@ -24,6 +24,9 @@ signal dialogue_named_signal(signal_name: String, value: Variant)
 signal variable_changed(variable_name: String, value)
 ## Triggered when a dialogue tree has ended processing and reached the end of the dialogue.
 signal dialogue_ended
+## Emitted when a node is processed, including nodes that do not display text.
+signal node_visited(node_name: String, dialogue_data: CelestDialogueData)
+signal trace_event(node_name: String, description: String, dialogue_data: CelestDialogueData)
 
 ## Contains the [param CelestDialogueData] resource created using the Dialogue Nodes editor. It may contain nested [param CelestDialogueData] when processing a [param NestNode].[br]
 ## Note: Only use [member load_data] or [member set_data] to set its value.
@@ -44,6 +47,7 @@ var _characters: Array[Array] = []
 var _nest_links: Array[String] = []
 var _last_speaker: Variant = ''
 var _last_dialogue := ''
+var _current_node := ''
 
 
 ## Loads the [param CelestDialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
@@ -140,7 +144,8 @@ func _proceed(node_name: String) -> void:
 	]
 	
 	var id := int(node_name.split('_')[0])
-	
+	_current_node = node_name
+	node_visited.emit(node_name, data)
 	process_functions[id].call(data.nodes[node_name])
 
 
@@ -168,6 +173,8 @@ func _process_dialogue(dict: Dictionary) -> void:
 		var continuation: Dictionary = dict.options.values()[0]
 		var next_name: String = continuation.get('link', 'END')
 		if continuation.get('text', '') == '' and next_name.begins_with('10_') and data.nodes.has(next_name):
+			_current_node = next_name
+			node_visited.emit(next_name, data)
 			_process_response(data.nodes[next_name])
 			return
 	
@@ -207,6 +214,7 @@ func _process_signal(dict: Dictionary) -> void:
 
 
 func _process_named_signal(dict: Dictionary) -> void:
+	trace_event.emit(_current_node, 'Signal %s = %s' % [dict.signal_name, str(dict.value)], data)
 	dialogue_named_signal.emit(dict.signal_name, dict.value)
 	_proceed(dict.link)
 
@@ -265,6 +273,7 @@ func _process_set(dict: Dictionary) -> void:
 # Processes the condition node data (dict).
 func _process_condition(dict: Dictionary) -> void:
 	var result = _check_condition(dict['condition'])
+	trace_event.emit(_current_node, 'Condition: %s' % str(result), data)
 	_proceed(dict[str(result).to_lower()])
 
 
@@ -277,6 +286,7 @@ func _process_fork(dict : Dictionary) -> void:
 		if _check_condition(forks[i].condition):
 			result = forks[i].link
 			break
+	trace_event.emit(_current_node, 'Fork → %s' % str(result), data)
 	_proceed(result)
 
 
