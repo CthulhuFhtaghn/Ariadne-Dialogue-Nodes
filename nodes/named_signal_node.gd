@@ -9,7 +9,7 @@ signal modified
 @onready var string_value: LineEdit = $Body/StringValue
 
 var undo_redo: EditorUndoRedoManager
-var definitions: Array[CelestDialogueSignal] = []
+var definitions: Array[AriadneDialogueSignal] = []
 var signal_id := ''
 var value: Variant = null
 var legacy := false
@@ -21,12 +21,12 @@ var _parameter_box: VBoxContainer
 func _ready() -> void:
 	_refresh_controls()
 
-func set_registered_signals(new_definitions: Array[CelestDialogueSignal]) -> void:
+func set_registered_signals(new_definitions: Array[AriadneDialogueSignal]) -> void:
 	definitions = new_definitions.duplicate()
 	if is_node_ready():
 		_refresh_controls()
 
-func _definition() -> CelestDialogueSignal:
+func _definition() -> AriadneDialogueSignal:
 	for definition in definitions:
 		if definition and definition.identifier == signal_id and not signal_id.is_empty():
 			return definition
@@ -144,7 +144,7 @@ func _on_modified() -> void:
 	modified.emit()
 
 
-func _refresh_parameters(definition: CelestDialogueSignal) -> void:
+func _refresh_parameters(definition: AriadneDialogueSignal) -> void:
 	var schema: Array = []
 	if definition:
 		for parameter in definition.parameters:

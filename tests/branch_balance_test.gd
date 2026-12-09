@@ -1,7 +1,7 @@
 extends SceneTree
 func _initialize(): call_deferred("run")
 func run():
-	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 	root.add_child(graph)
 	for id in [5, 7]:
 		var node = graph.add_node(id)

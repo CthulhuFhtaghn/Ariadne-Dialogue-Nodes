@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/nodes/named_signal_node.gd" id="1"]
+[ext_resource type="Script" path="res://addons/ariadne_dialogue_nodes/nodes/named_signal_node.gd" id="1"]
 
 [node name="SignalNode" type="GraphNode"]
 custom_minimum_size = Vector2(220, 0)

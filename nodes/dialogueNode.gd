@@ -20,12 +20,12 @@ signal connection_shift_request(from_node: String, old_port: int, new_port: int)
 var undo_redo: EditorUndoRedoManager
 var last_size := size
 var last_custom_speaker := ''
-var last_committed_speaker: CelestCharacter
+var last_committed_speaker: AriadneCharacter
 var cur_speaker_variable := ''
 var last_committed_speaker_variable := ''
 var character_variables: Array[String] = []
-var cur_speaker: CelestCharacter
-var character_list: Array[CelestCharacter] = []
+var cur_speaker: AriadneCharacter
+var character_list: Array[AriadneCharacter] = []
 var last_dialogue := ''
 var base_color: Color = Color.WHITE
 
@@ -57,7 +57,7 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 	if dict['speaker'] is Dictionary:
 		set_speaker(null, '', str(dict['speaker'].get('character_variable', '')))
 		_on_characters_updated(character_list)
-	elif dict['speaker'] is CelestCharacter:
+	elif dict['speaker'] is AriadneCharacter:
 		cur_speaker = dict['speaker']
 		_on_characters_updated(character_list)
 		set_speaker(cur_speaker)
@@ -140,7 +140,7 @@ func set_character_variables(names: Array[String]) -> void:
 	character_variables = names.duplicate()
 	_on_characters_updated(character_list)
 
-func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
+func _on_characters_updated(updated: Array[AriadneCharacter]) -> void:
 	character_list = updated.duplicate()
 	if cur_speaker and not character_list.has(cur_speaker):
 		character_list.append(cur_speaker)
@@ -166,7 +166,7 @@ func _on_characters_updated(updated: Array[CelestCharacter]) -> void:
 		custom_speaker.text = cur_speaker.name
 		last_custom_speaker = cur_speaker.name
 
-func set_speaker(character: CelestCharacter, custom_text: String = '', variable_name: String = '') -> void:
+func set_speaker(character: AriadneCharacter, custom_text: String = '', variable_name: String = '') -> void:
 	custom_speaker_timer.stop()
 	cur_speaker = character
 	cur_speaker_variable = variable_name
@@ -194,7 +194,7 @@ func _on_speaker_selected(idx: int) -> void:
 	if not custom_speaker_timer.is_stopped():
 		_on_custom_speaker_timer_timeout()
 	var entry: Dictionary = speaker.get_popup().get_item_metadata(idx)
-	var character: CelestCharacter = entry.get('character')
+	var character: AriadneCharacter = entry.get('character')
 	var variable_name: String = entry.get('character_variable', '')
 	if not undo_redo:
 		set_speaker(character, '', variable_name)

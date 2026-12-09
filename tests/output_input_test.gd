@@ -12,7 +12,7 @@ func mouse_button(position: Vector2, pressed: bool) -> InputEventMouseButton:
 	return event
 
 func test() -> void:
-	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 	root.add_child(graph)
 	graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	graph.size = Vector2(1000, 700)
@@ -31,6 +31,6 @@ func test() -> void:
 	graph._input(mouse_button(position, false))
 	await process_frame
 	assert(graph.get_connection_list().size() == 1)
-	print("CELEST OUTPUT INPUT TEST PASSED")
+	print("ARIADNE OUTPUT INPUT TEST PASSED")
 	graph.queue_free()
 	quit()

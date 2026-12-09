@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/Script.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/Script.svg"
 dest_files=["res://.godot/imported/Script.svg-4dc0a90f42d6ca891851bbdf0fa8b047.ctex"]
 
 [params]

@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/int.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/int.svg"
 dest_files=["res://.godot/imported/int.svg-1b7710ebe619d12f6428e00231836abe.ctex"]
 
 [params]

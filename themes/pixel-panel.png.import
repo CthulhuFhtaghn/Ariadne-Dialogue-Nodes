@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/themes/pixel-panel.png"
+source_file="res://addons/ariadne_dialogue_nodes/themes/pixel-panel.png"
 dest_files=["res://.godot/imported/pixel-panel.png-ee7df2dde73b3257b27bc44c9d2d0431.ctex"]
 
 [params]

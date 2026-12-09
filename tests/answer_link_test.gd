@@ -4,7 +4,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
-	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 	root.add_child(graph)
 	var source = graph.add_node(1)
 	var target = graph.add_node(1)
@@ -16,12 +16,12 @@ func run() -> void:
 	graph.connect_node(response.name, 0, target.name, 0)
 	await process_frame
 	assert(source.get_output_port_count() == 1)
-	var data: CelestDialogueData = graph.get_data()
+	var data: AriadneDialogueData = graph.get_data()
 	assert(not data.nodes[source.name].has('options'))
 	assert(data.nodes[source.name].link == response.name)
 	assert(data.nodes[response.name].options[0].link == target.name)
 	graph.load_data(data)
 	assert(graph.get_connection_list().size() == 2)
-	print("CELEST ANSWER LINK TEST PASSED")
+	print("ARIADNE ANSWER LINK TEST PASSED")
 	graph.queue_free()
 	quit()

@@ -1,6 +1,6 @@
 @tool
 extends RichTextEffect
-class_name CelestRichTextWait
+class_name AriadneRichTextWait
 
 
 signal wait_finished

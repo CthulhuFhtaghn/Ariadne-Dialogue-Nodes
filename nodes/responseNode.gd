@@ -7,7 +7,7 @@ signal connection_shift_request(from_node: String, old_port: int, new_port: int)
 
 @export var max_options := 4
 
-var OptionScene := preload('res://addons/celest_dialogue_nodes/nodes/sub_nodes/DialogueNodeOption.tscn')
+var OptionScene := preload('res://addons/ariadne_dialogue_nodes/nodes/sub_nodes/DialogueNodeOption.tscn')
 var undo_redo: EditorUndoRedoManager
 var options: Array = []
 var empty_option: BoxContainer

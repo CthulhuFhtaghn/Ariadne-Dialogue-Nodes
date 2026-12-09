@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/Cross.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/Cross.svg"
 dest_files=["res://.godot/imported/Cross.svg-9b5859334ca67f2998653fc12fb145ba.ctex"]
 
 [params]

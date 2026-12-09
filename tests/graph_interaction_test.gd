@@ -7,7 +7,7 @@ func _enter_tree() -> void:
 func _run_interaction_test() -> void:
 	await _test_connected_node_obstacles()
 	for id in [0, 1, 3, 4, 5, 6, 7, 9]:
-		var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 		get_tree().root.add_child(graph)
 		graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		graph.size = Vector2(2000, 1000)
@@ -51,7 +51,7 @@ func _run_interaction_test() -> void:
 		graph.queue_free()
 		await get_tree().process_frame
 	for scale_value in [0.5, 1.5, 2.0]:
-		var scaled = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		var scaled = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 		get_tree().root.add_child(scaled)
 		scaled.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		scaled.size = Vector2(2000, 1000)
@@ -77,7 +77,7 @@ func _run_interaction_test() -> void:
 		assert(preview_line[-1].distance_to(actual_input) < 2.0)
 		scaled.queue_free()
 		await get_tree().process_frame
-	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 	get_tree().root.add_child(graph)
 	graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	graph.size = Vector2(1400, 700)
@@ -103,12 +103,12 @@ func _run_interaction_test() -> void:
 	assert(history.redo())
 	assert(graph.get_connection_list().is_empty())
 	graph.queue_free()
-	print("CELEST GRAPH INTERACTION TEST PASSED")
+	print("ARIADNE GRAPH INTERACTION TEST PASSED")
 
 
 func _test_connected_node_obstacles() -> void:
 	for port_index in [0, 1]:
-		var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 		get_tree().root.add_child(graph)
 		graph.size = Vector2(2000, 1200)
 		var source = graph.add_node(5, "", Vector2(100, 400))
@@ -131,7 +131,7 @@ func _test_connected_node_obstacles() -> void:
 		assert(preview.position.distance_to(to_overlay * (target.get_global_transform_with_canvas() * Vector2.ZERO)) < 2.0)
 		graph.queue_free()
 		await get_tree().process_frame
-	var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+	var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 	get_tree().root.add_child(graph)
 	var source = graph.add_node(5, "", Vector2(100, 400))
 	for i in 8:

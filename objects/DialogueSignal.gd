@@ -1,5 +1,5 @@
 @tool
-class_name CelestDialogueSignal
+class_name AriadneDialogueSignal
 extends Resource
 
 ## Unique identifier emitted with this signal.
@@ -9,7 +9,7 @@ extends Resource
 		emit_changed()
 
 ## Named parameters emitted together as a dictionary. Leave empty for a single value.
-@export var parameters: Array[CelestDialogueSignalParameter] = []:
+@export var parameters: Array[AriadneDialogueSignalParameter] = []:
 	set(value):
 		parameters = value
 		emit_changed()

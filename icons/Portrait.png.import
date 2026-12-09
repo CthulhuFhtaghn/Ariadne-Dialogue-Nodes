@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/Portrait.png"
+source_file="res://addons/ariadne_dialogue_nodes/icons/Portrait.png"
 dest_files=["res://.godot/imported/Portrait.png-473b05823eb9f546af9ba67a909f2f16.ctex"]
 
 [params]

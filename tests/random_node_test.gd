@@ -6,7 +6,7 @@ func _enter_tree() -> void:
 
 func _run() -> void:
 	TranslationServer.set_locale('en')
-	var graph = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var graph = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	get_tree().root.add_child(graph)
 	graph.undo_redo = get_undo_redo()
 	var start = graph.add_node(0)
@@ -32,7 +32,7 @@ func _run() -> void:
 	assert(random.weights[1] == 1.0)
 	assert(history.redo())
 	assert(random.weights[1] == 3.0)
-	var saved: CelestDialogueData = graph.get_data()
+	var saved: AriadneDialogueData = graph.get_data()
 	assert(ResourceSaver.save(saved, 'user://random_roundtrip.tres') == OK)
 	var data = ResourceLoader.load('user://random_roundtrip.tres', '', ResourceLoader.CACHE_MODE_IGNORE)
 	graph.load_data(data)
@@ -54,7 +54,7 @@ func _run() -> void:
 	assert(clone.weights == random.weights)
 	assert(clone.output_names == random.output_names)
 	assert(graph.get_connections(clone.name).size() == 2)
-	var parser := CelestDialogueParser.new()
+	var parser := AriadneDialogueParser.new()
 	get_tree().root.add_child(parser)
 	var counts := {'A': 0, 'B': 0}
 	parser.dialogue_processed.connect(func(_speaker, text, _options): counts[text] += 1)
@@ -82,6 +82,6 @@ func _run() -> void:
 	parser.queue_free()
 	graph.queue_free()
 	await get_tree().process_frame
-	print('CELEST RANDOM NODE TEST PASSED')
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	print('ARIADNE RANDOM NODE TEST PASSED')
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().quit()

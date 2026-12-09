@@ -5,15 +5,15 @@ func _enter_tree() -> void:
 	call_deferred('_run')
 
 func _run() -> void:
-	var graph = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var graph = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	get_tree().root.add_child(graph)
 	graph.undo_redo = get_undo_redo()
 	graph._on_character_variables_updated(['Who', 'Other'] as Array[String])
-	var alice := CelestCharacter.new()
+	var alice := AriadneCharacter.new()
 	alice.name = 'Alice'
-	var bob := CelestCharacter.new()
+	var bob := AriadneCharacter.new()
 	bob.name = 'Bob'
-	graph._on_characters_updated([alice, bob] as Array[CelestCharacter])
+	graph._on_characters_updated([alice, bob] as Array[AriadneCharacter])
 	var start = graph.add_node(0)
 	start.set_ID('MAIN')
 	var assign = graph.add_node(12)
@@ -44,7 +44,7 @@ func _run() -> void:
 	graph.connect_node(assign.name, 0, first.name, 0)
 	graph.connect_node(first.name, 0, change.name, 0)
 	graph.connect_node(change.name, 0, second.name, 0)
-	var saved: CelestDialogueData = graph.get_data()
+	var saved: AriadneDialogueData = graph.get_data()
 	saved.characters = [alice, bob]
 	assert(saved.character_variables == ['Who', 'Other'])
 	assert(ResourceSaver.save(saved, 'user://character_variables_roundtrip.tres') == OK)
@@ -64,7 +64,7 @@ func _run() -> void:
 			assert(node.cur_speaker_variable == 'Who')
 		if node.name.begins_with('12_'):
 			assert(node.variable_name == 'Who')
-	var parser := CelestDialogueParser.new()
+	var parser := AriadneDialogueParser.new()
 	get_tree().root.add_child(parser)
 	var seen: Array = []
 	parser.dialogue_processed.connect(func(who, _text, _options): seen.append(who))
@@ -86,6 +86,6 @@ func _run() -> void:
 	parser.queue_free()
 	graph.queue_free()
 	await get_tree().process_frame
-	print('CELEST CHARACTER VARIABLES TEST PASSED')
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	print('ARIADNE CHARACTER VARIABLES TEST PASSED')
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().quit()

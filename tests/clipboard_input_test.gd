@@ -35,13 +35,13 @@ func _click(viewport: Viewport, point: Vector2) -> void:
 
 
 func _run() -> void:
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().create_timer(15.0).timeout.connect(func(): get_tree().quit(1))
 	# Keep editor startup dialogs from intercepting the test's input events.
 	var root := SubViewport.new()
 	root.size = Vector2i(1000, 600)
 	get_tree().root.add_child(root)
-	var graph = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var graph = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	root.add_child(graph)
 	graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	graph.size = Vector2(1000, 600)
@@ -116,6 +116,6 @@ func _run() -> void:
 	previous_focus.queue_free()
 	await get_tree().process_frame
 	root.queue_free()
-	print('CELEST CLIPBOARD INPUT TEST PASSED')
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	print('ARIADNE CLIPBOARD INPUT TEST PASSED')
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().quit()

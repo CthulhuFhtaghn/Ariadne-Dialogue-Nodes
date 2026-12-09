@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/Reload.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/Reload.svg"
 dest_files=["res://.godot/imported/Reload.svg-e95f4b18fb3260e4d8dc9aefad69a2cb.ctex"]
 
 [params]

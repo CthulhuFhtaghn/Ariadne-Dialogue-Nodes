@@ -2,14 +2,14 @@
 extends EditorPlugin
 
 
-const EditorScene := preload('res://addons/celest_dialogue_nodes/Editor.tscn')
-const DialogueBoxScene := preload('res://addons/celest_dialogue_nodes/objects/DialogueBox.gd')
-const DialogueBubbleScene := preload('res://addons/celest_dialogue_nodes/objects/DialogueBubble.gd')
-const DialogueBoxIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBox.svg')
-const DialogueBubbleIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBubble.svg')
+const EditorScene := preload('res://addons/ariadne_dialogue_nodes/Editor.tscn')
+const DialogueBoxScene := preload('res://addons/ariadne_dialogue_nodes/objects/DialogueBox.gd')
+const DialogueBubbleScene := preload('res://addons/ariadne_dialogue_nodes/objects/DialogueBubble.gd')
+const DialogueBoxIcon := preload('res://addons/ariadne_dialogue_nodes/icons/DialogueBox.svg')
+const DialogueBubbleIcon := preload('res://addons/ariadne_dialogue_nodes/icons/DialogueBubble.svg')
 
-const LAYOUT_SECTION := "CelestDialogueNodes"
-const AutoUpdate := preload('res://addons/celest_dialogue_nodes/auto_update.gd')
+const LAYOUT_SECTION := "AriadneDialogueNodes"
+const AutoUpdate := preload('res://addons/ariadne_dialogue_nodes/auto_update.gd')
 
 var editor: Control
 var _restoring_session := false
@@ -31,12 +31,12 @@ func _enter_tree() -> void:
 	
 	# add dialogue box and bubble nodes
 	add_custom_type(
-		'CelestDialogueBox',
+		'AriadneDialogueBox',
 		'Panel',
 		DialogueBoxScene,
 		DialogueBoxIcon)
 	add_custom_type(
-		'CelestDialogueBubble',
+		'AriadneDialogueBubble',
 		'RichTextLabel',
 		DialogueBubbleScene,
 		DialogueBubbleIcon
@@ -54,8 +54,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(editor):
 		editor.queue_free()
 	
-	remove_custom_type('CelestDialogueBox')
-	remove_custom_type('CelestDialogueBubble')
+	remove_custom_type('AriadneDialogueBox')
+	remove_custom_type('AriadneDialogueBubble')
 	
 	print_debug('Plugin Disabled')
 
@@ -83,7 +83,7 @@ func _on_dialogue_list_changed() -> void:
 		queue_save_layout()
 	if not is_instance_valid(editor) or editor.files.item_count != 0:
 		return
-	if EditorInterface.get_inspector().get_edited_object() is CelestDialogueData:
+	if EditorInterface.get_inspector().get_edited_object() is AriadneDialogueData:
 		EditorInterface.inspect_object(null, "", true)
 
 
@@ -147,19 +147,19 @@ func _restore_dialogue_session(saved_paths: Variant, active_path: String) -> voi
 
 
 func _get_plugin_name() -> String:
-	return 'Celest Dialogue'
+	return 'Ariadne Dialogue'
 
 
 func _get_plugin_icon() -> Texture2D:
-	return preload('res://addons/celest_dialogue_nodes/icons/Dialogue.svg')
+	return preload('res://addons/ariadne_dialogue_nodes/icons/Dialogue.svg')
 
 
 func _handles(object) -> bool:
-	return object is CelestDialogueData
+	return object is AriadneDialogueData
 
 
 func _edit(object) -> void:
-	if object is CelestDialogueData and is_instance_valid(editor):
+	if object is AriadneDialogueData and is_instance_valid(editor):
 		var current: Dictionary = editor.files.get_current_metadata()
 		if not object.resource_path.is_empty() and (current.is_empty() or current.get('data') != object):
 			editor.files.open_file(object.resource_path)

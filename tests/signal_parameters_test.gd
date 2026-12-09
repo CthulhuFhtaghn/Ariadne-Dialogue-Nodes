@@ -4,8 +4,8 @@ extends EditorPlugin
 func _enter_tree() -> void:
 	call_deferred('_run')
 
-func _type(name: String, type: int) -> CelestDialogueSignalParameter:
-	var parameter := CelestDialogueSignalParameter.new()
+func _type(name: String, type: int) -> AriadneDialogueSignalParameter:
+	var parameter := AriadneDialogueSignalParameter.new()
 	parameter.name = name
 	parameter.value_type = type
 	return parameter
@@ -19,16 +19,16 @@ func _type_text(field: LineEdit, text: String) -> void:
 	assert(field.caret_column == text.length())
 
 func _run() -> void:
-	var graph = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var graph = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	get_tree().root.add_child(graph)
 	graph.undo_redo = get_undo_redo()
-	var legacy := CelestDialogueSignal.new()
+	var legacy := AriadneDialogueSignal.new()
 	legacy.identifier = 'old'
 	legacy.value_type = TYPE_STRING
-	var definition := CelestDialogueSignal.new()
+	var definition := AriadneDialogueSignal.new()
 	definition.identifier = 'multi'
 	definition.parameters = [_type('target', TYPE_STRING), _type('amount', TYPE_INT), _type('enabled', TYPE_BOOL), _type('factor', TYPE_FLOAT)]
-	graph._on_signals_updated([legacy, definition] as Array[CelestDialogueSignal])
+	graph._on_signals_updated([legacy, definition] as Array[AriadneDialogueSignal])
 	var node = graph.add_node(3)
 	node._on_signal_selected(1)
 	_type_text(node.string_value, 'abcd')
@@ -47,14 +47,14 @@ func _run() -> void:
 	assert(node.value.factor == 0.0 and node.value.amount == 12)
 	assert(history.redo())
 	assert(node.value.factor == 1.25)
-	var data: CelestDialogueData = graph.get_data()
+	var data: AriadneDialogueData = graph.get_data()
 	data.registered_signals = [legacy, definition]
 	assert(ResourceSaver.save(data, 'user://signal_parameters.tres') == OK)
 	var loaded = ResourceLoader.load('user://signal_parameters.tres', '', ResourceLoader.CACHE_MODE_IGNORE)
 	assert(loaded.registered_signals[1].parameters.size() == 4)
 	var fields: Dictionary = loaded.nodes[node.name]
 	assert(fields.value == node.value)
-	var parser := CelestDialogueParser.new()
+	var parser := AriadneDialogueParser.new()
 	get_tree().root.add_child(parser)
 	parser.set_data(loaded)
 	var received := []
@@ -66,6 +66,6 @@ func _run() -> void:
 	parser.queue_free()
 	graph.queue_free()
 	await get_tree().process_frame
-	print('CELEST SIGNAL PARAMETERS TEST PASSED')
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	print('ARIADNE SIGNAL PARAMETERS TEST PASSED')
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().quit()

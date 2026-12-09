@@ -1,5 +1,5 @@
 @tool
-class_name CelestDialogueSignalParameter
+class_name AriadneDialogueSignalParameter
 extends Resource
 
 @export var name: String = '':

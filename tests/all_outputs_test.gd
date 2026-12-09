@@ -5,7 +5,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	for id in [0, 1, 3, 4, 5, 6, 7, 9]:
-		var graph = load("res://addons/celest_dialogue_nodes/editor/Graph.tscn").instantiate()
+		var graph = load("res://addons/ariadne_dialogue_nodes/editor/Graph.tscn").instantiate()
 		root.add_child(graph)
 		var source = graph.add_node(id)
 		await process_frame
@@ -17,9 +17,9 @@ func run() -> void:
 			var link: Dictionary = graph.get_connections(source.name, port)[0]
 			var target = graph.get_node(NodePath(link.to_node))
 			assert(target.name.begins_with(str(1 if id == 0 else id) + "_"))
-		var data: CelestDialogueData = graph.get_data()
+		var data: AriadneDialogueData = graph.get_data()
 		assert(not data.nodes.is_empty())
 		graph.queue_free()
 		await process_frame
-	print("CELEST ALL OUTPUT TYPES PASSED")
+	print("ARIADNE ALL OUTPUT TYPES PASSED")
 	quit()

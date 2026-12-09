@@ -1,7 +1,7 @@
 @tool
-@icon('res://addons/celest_dialogue_nodes/icons/Character.svg')
+@icon('res://addons/ariadne_dialogue_nodes/icons/Character.svg')
 ## The data for a speaker in a dialogue.
-class_name CelestCharacter
+class_name AriadneCharacter
 extends Resource
 
 @export var name: String = '':

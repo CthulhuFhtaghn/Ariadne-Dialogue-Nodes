@@ -15,18 +15,18 @@ signal file_switched
 @onready var open_dialog := $OpenDialog
 @onready var confirm_dialog := $ConfirmationDialog
 
-const VariablesScene := preload('res://addons/celest_dialogue_nodes/editor/Variables.tscn')
-const GraphScene := preload('res://addons/celest_dialogue_nodes/editor/Graph.tscn')
+const VariablesScene := preload('res://addons/ariadne_dialogue_nodes/editor/Variables.tscn')
+const GraphScene := preload('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn')
 
-var file_icon := preload('res://addons/celest_dialogue_nodes/icons/Script.svg')
+var file_icon := preload('res://addons/ariadne_dialogue_nodes/icons/Script.svg')
 var cur_idx := -1
 var deletion_queue := []
 var _watched_resources: Array[Resource] = []
 var _signal_names := {}
-var _known_signals: Array[CelestDialogueSignal] = []
-var _observed_data: CelestDialogueData
-var _pending_signal_list: Array[CelestDialogueSignal] = []
-var _pending_signal_data: CelestDialogueData
+var _known_signals: Array[AriadneDialogueSignal] = []
+var _observed_data: AriadneDialogueData
+var _pending_signal_list: Array[AriadneDialogueSignal] = []
+var _pending_signal_data: AriadneDialogueData
 var _allow_signal_list_change := false
 var _disk_check_elapsed := 0.0
 
@@ -75,7 +75,7 @@ func _reload_external_file(idx: int) -> void:
 	var disk_hash := FileAccess.get_md5(path)
 	if disk_hash == metadata.get('disk_hash', ''):
 		return
-	var data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE) as CelestDialogueData
+	var data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE) as AriadneDialogueData
 	if data == null:
 		return
 	if idx == cur_idx:
@@ -105,7 +105,7 @@ func _reload_external_file(idx: int) -> void:
 	set_modified(idx, false)
 
 
-func create_entry(file_name: String, path: String, data: CelestDialogueData) -> void:
+func create_entry(file_name: String, path: String, data: AriadneDialogueData) -> void:
 	var new_idx: int = item_count
 	
 	# check if the file is already loaded
@@ -175,7 +175,7 @@ func show_dir(idx: int) -> void:
 
 func new_file(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
-	var data := CelestDialogueData.new()
+	var data := AriadneDialogueData.new()
 	
 	# save dialogue data to file
 	ResourceSaver.save(data, path)
@@ -189,7 +189,7 @@ func new_file(path: String) -> void:
 func open_file(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
 	var data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE)
-	if not data is CelestDialogueData:
+	if not data is AriadneDialogueData:
 		printerr('File is not supported!')
 		return
 	
@@ -209,8 +209,8 @@ func save_file(idx := cur_idx) -> void:
 	
 	var metadata := get_item_metadata(idx)
 	
-	var data: CelestDialogueData = metadata['data']
-	var graph_data: CelestDialogueData = metadata['graph'].get_data()
+	var data: AriadneDialogueData = metadata['data']
+	var graph_data: AriadneDialogueData = metadata['graph'].get_data()
 	data.starts = graph_data.starts
 	data.nodes = graph_data.nodes
 	data.strays = graph_data.strays
@@ -236,7 +236,7 @@ func save_as(path: String) -> void:
 	var file_name: String = path.split('/')[-1]
 	var metadata := get_item_metadata(cur_idx)
 	
-	var data: CelestDialogueData = metadata['graph'].get_data()
+	var data: AriadneDialogueData = metadata['graph'].get_data()
 	data.characters = metadata['data'].characters.duplicate()
 	data.character_variables = metadata['data'].character_variables.duplicate()
 	data.registered_signals = metadata['data'].registered_signals.duplicate()
@@ -352,7 +352,7 @@ func switch_file(idx: int, ensure_path := '') -> void:
 func _unwatch_resources() -> void:
 	for resource in _watched_resources:
 		if not is_instance_valid(resource): continue
-		if resource is CelestDialogueSignal:
+		if resource is AriadneDialogueSignal:
 			var callback := _on_signal_definition_changed.bind(resource)
 			if resource.changed.is_connected(callback): resource.changed.disconnect(callback)
 		elif resource.changed.is_connected(_on_dialogue_resource_changed):
@@ -364,13 +364,13 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 	if cur_idx < 0 or cur_idx >= item_count:
 		return
 	var metadata := get_item_metadata(cur_idx)
-	var data: CelestDialogueData = metadata['data']
+	var data: AriadneDialogueData = metadata['data']
 	if data != _observed_data:
 		_observed_data = data
 		_known_signals = data.registered_signals.duplicate()
 		_signal_names.clear()
 	elif not _allow_signal_list_change:
-		var removed: Array[CelestDialogueSignal] = []
+		var removed: Array[AriadneDialogueSignal] = []
 		for definition in _known_signals:
 			if definition and not data.registered_signals.has(definition): removed.append(definition)
 		var used := _signal_uses(metadata['graph'], removed, data.registered_signals)
@@ -396,7 +396,7 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 				if parameter and not resources.has(parameter):
 					resources.append(parameter)
 	for resource in resources:
-		if resource is CelestDialogueSignal:
+		if resource is AriadneDialogueSignal:
 			resource.changed.connect(_on_signal_definition_changed.bind(resource))
 			_signal_names[resource] = resource.identifier
 		else:
@@ -413,7 +413,7 @@ func _on_dialogue_resource_changed() -> void:
 	_refresh_dialogue_properties()
 
 
-func _signal_uses(graph: GraphEdit, definitions: Array[CelestDialogueSignal], remaining: Array[CelestDialogueSignal]) -> PackedStringArray:
+func _signal_uses(graph: GraphEdit, definitions: Array[AriadneDialogueSignal], remaining: Array[AriadneDialogueSignal]) -> PackedStringArray:
 	var result := PackedStringArray()
 	for node in graph.get_children():
 		if not node.has_method('set_registered_signals'): continue
@@ -428,11 +428,11 @@ func _signal_uses(graph: GraphEdit, definitions: Array[CelestDialogueSignal], re
 	return result
 
 
-func _on_signal_definition_changed(definition: CelestDialogueSignal) -> void:
+func _on_signal_definition_changed(definition: AriadneDialogueSignal) -> void:
 	if cur_idx < 0: return
 	var old_name: String = _signal_names.get(definition, definition.identifier)
 	var new_name := definition.identifier
-	var data: CelestDialogueData = get_item_metadata(cur_idx)['data']
+	var data: AriadneDialogueData = get_item_metadata(cur_idx)['data']
 	var ambiguous := false
 	for other in data.registered_signals:
 		if other and other != definition and other.identifier == old_name:
@@ -444,7 +444,7 @@ func _on_signal_definition_changed(definition: CelestDialogueSignal) -> void:
 	_refresh_dialogue_properties()
 
 
-func _set_signal_list(data: CelestDialogueData, definitions: Array[CelestDialogueSignal]) -> void:
+func _set_signal_list(data: AriadneDialogueData, definitions: Array[AriadneDialogueSignal]) -> void:
 	_allow_signal_list_change = true
 	data.registered_signals = definitions.duplicate()
 	data.notify_property_list_changed()
@@ -460,7 +460,7 @@ func _set_signal_list(data: CelestDialogueData, definitions: Array[CelestDialogu
 
 func _on_signal_removal_confirmed() -> void:
 	if cur_idx < 0 or _pending_signal_data != get_item_metadata(cur_idx)['data']: return
-	var data: CelestDialogueData = get_item_metadata(cur_idx)['data']
+	var data: AriadneDialogueData = get_item_metadata(cur_idx)['data']
 	var previous := data.registered_signals.duplicate()
 	var next := _pending_signal_list.duplicate()
 	_pending_signal_list.clear()
@@ -601,7 +601,7 @@ func _check_nest_targets(idx: int, save_path := '', report := false) -> Array[Di
 	var metadata: Dictionary = get_item_metadata(idx)
 	var source_graph: GraphEdit = metadata['graph']
 	var source_path: String = save_path if not save_path.is_empty() else metadata['path']
-	var local_data: CelestDialogueData = source_graph.get_data()
+	var local_data: AriadneDialogueData = source_graph.get_data()
 	var targets := {}
 	for node in source_graph.get_children():
 		if not node is GraphNode or not String(node.name).begins_with('6_'):
@@ -610,7 +610,7 @@ func _check_nest_targets(idx: int, save_path := '', report := false) -> Array[Di
 		var target_path := String(fields.get('file_path', '')).strip_edges()
 		var target_id := String(fields.get('start_id', ''))
 		var description := 'This dialogue' if target_path.is_empty() else target_path
-		var target: CelestDialogueData
+		var target: AriadneDialogueData
 		var message := ''
 		if target_path.is_empty() or target_path == source_path:
 			target = local_data
@@ -623,7 +623,7 @@ func _check_nest_targets(idx: int, save_path := '', report := false) -> Array[Di
 					target = other['graph'].get_data()
 					break
 			if target == null and ResourceLoader.exists(target_path):
-				target = ResourceLoader.load(target_path, '', ResourceLoader.CACHE_MODE_IGNORE) as CelestDialogueData
+				target = ResourceLoader.load(target_path, '', ResourceLoader.CACHE_MODE_IGNORE) as AriadneDialogueData
 			targets[target_path] = target
 		if target_id.strip_edges().is_empty():
 			message = 'Nest: Start ID is empty (%s)' % description

@@ -3,28 +3,28 @@ extends GraphEdit
 
 
 signal modified
-signal characters_updated(character_list: Array[CelestCharacter])
+signal characters_updated(character_list: Array[AriadneCharacter])
 signal run_requested(start_node_idx: int)
 
 @export var NodeScenes: Array[PackedScene] = [
-	preload('res://addons/celest_dialogue_nodes/nodes/StartNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/DialogueNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/CommentNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/SignalNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/SetNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/ConditionNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/NestNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/ForkNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/GraphFrame.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/SignalNode.tscn'), # Legacy node ID 9.
-	preload('res://addons/celest_dialogue_nodes/nodes/ResponseNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/RandomNode.tscn'),
-	preload('res://addons/celest_dialogue_nodes/nodes/SetCharacterVariable.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/StartNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/DialogueNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/CommentNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/SignalNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/SetNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/ConditionNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/NestNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/ForkNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/GraphFrame.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/SignalNode.tscn'), # Legacy node ID 9.
+	preload('res://addons/ariadne_dialogue_nodes/nodes/ResponseNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/RandomNode.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/SetCharacterVariable.tscn'),
 	load('res://scenes/dialogue/get_character_data.tscn'),
 	load('res://scenes/dialogue/activate_kink.tscn'),
 	load('res://scenes/dialogue/party_action.tscn')
 ]
-@export var detach_icon: Texture2D = preload('res://addons/celest_dialogue_nodes/icons/ExternalLink.svg')
+@export var detach_icon: Texture2D = preload('res://addons/ariadne_dialogue_nodes/icons/ExternalLink.svg')
 
 @onready var popup_menu := $PopupMenu
 @onready var connection_preview := $ConnectionPreview
@@ -39,7 +39,7 @@ var _last_paste_revision := -1
 var _paste_count := 0
 var _context_selection: Array = []
 const DIALOGUE_NODE_TYPE := 1
-const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/AddConnection.svg')
+const ADD_PORT_ICON := preload('res://addons/ariadne_dialogue_nodes/icons/AddConnection.svg')
 var port_icon_timer := 0.0
 var pressed_output_node: StringName
 var pressed_output_port := -1
@@ -56,8 +56,8 @@ var selected_nodes := []
 var request_node := ''
 var request_port := -1
 var last_character_variables: Array[String] = []
-var last_character_list: Array[CelestCharacter] = []
-var registered_signals: Array[CelestDialogueSignal] = []
+var last_character_list: Array[AriadneCharacter] = []
+var registered_signals: Array[AriadneDialogueSignal] = []
 
 var editor_settings: EditorSettings
 var base_color: Color
@@ -364,8 +364,8 @@ func _finish_centering_connected_node(node: GraphElement, initial_position: Vect
 	node.position_offset = _connected_node_position(source, port, node.size, node)
 
 
-func get_data() -> CelestDialogueData:
-	var data := CelestDialogueData.new()
+func get_data() -> AriadneDialogueData:
+	var data := AriadneDialogueData.new()
 	data.character_variables = last_character_variables.duplicate()
 	
 	# get start nodes and their trees
@@ -388,7 +388,7 @@ func get_data() -> CelestDialogueData:
 	return data
 
 
-func load_data(data: CelestDialogueData) -> void:
+func load_data(data: AriadneDialogueData) -> void:
 	last_character_variables = data.character_variables.duplicate()
 	# clear graph
 	clear_connections()
@@ -799,12 +799,12 @@ func _selection_data() -> Dictionary:
 func _on_copy_nodes_request() -> bool:
 	var data := _selection_data()
 	if data.is_empty():
-		print('Celest Dialogue: nothing copied; select one or more nodes.')
+		print('Ariadne Dialogue: nothing copied; select one or more nodes.')
 		return false
 	_clipboard_data = data
 	_clipboard_revision += 1
 	_paste_count = 0
-	print('Celest Dialogue: copied %d node(s), %d internal connection(s).' % [data.nodes.size(), data.connections.size()])
+	print('Ariadne Dialogue: copied %d node(s), %d internal connection(s).' % [data.nodes.size(), data.connections.size()])
 	return true
 
 
@@ -814,7 +814,7 @@ func _has_clipboard_fragment() -> bool:
 
 func _on_paste_nodes_request(from_menu := false) -> void:
 	if not _has_clipboard_fragment():
-		print('Celest Dialogue: nothing to paste; copy dialogue nodes first.')
+		print('Ariadne Dialogue: nothing to paste; copy dialogue nodes first.')
 		return
 	if _last_paste_revision != _clipboard_revision:
 		_last_paste_revision = _clipboard_revision
@@ -829,7 +829,7 @@ func _on_paste_nodes_request(from_menu := false) -> void:
 		target = target.snapped(Vector2.ONE * snapping_distance)
 	_paste_data(_clipboard_data, target + _duplicate_offset * _paste_count, 'Paste dialogue fragment')
 	_paste_count += 1
-	print('Celest Dialogue: pasted %d node(s), %d internal connection(s).' % [_clipboard_data.nodes.size(), _clipboard_data.connections.size()])
+	print('Ariadne Dialogue: pasted %d node(s), %d internal connection(s).' % [_clipboard_data.nodes.size(), _clipboard_data.connections.size()])
 
 
 func _unique_start_id(base: String, current: GraphElement) -> String:
@@ -1047,14 +1047,14 @@ func _on_connection_shift_request(from_node: String, old_port: int, new_port: in
 	connect_node(from_node, new_port, connections[0]['to_node'], connections[0]['to_port'])
 
 
-func _on_characters_updated(character_list: Array[CelestCharacter]) -> void:
+func _on_characters_updated(character_list: Array[AriadneCharacter]) -> void:
 	if not is_inside_tree(): return
 	
 	last_character_list = character_list
 	characters_updated.emit(character_list)
 
 
-func _on_signals_updated(definitions: Array[CelestDialogueSignal]) -> void:
+func _on_signals_updated(definitions: Array[AriadneDialogueSignal]) -> void:
 	registered_signals = definitions.duplicate()
 	for node in get_children():
 		if node.has_method('set_registered_signals'):

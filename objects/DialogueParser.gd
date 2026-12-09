@@ -1,14 +1,14 @@
 @tool
-## A parser for reading and processing [param CelestDialogueData] files
-@icon('res://addons/celest_dialogue_nodes/icons/DialogueParser.svg')
-class_name CelestDialogueParser
+## A parser for reading and processing [param AriadneDialogueData] files
+@icon('res://addons/ariadne_dialogue_nodes/icons/DialogueParser.svg')
+class_name AriadneDialogueParser
 extends Node
 # TODO : Fix [wait] bbcode
 
 ## Triggered when a dialogue has started. Passes [param id] of the dialogue tree as defined in the StartNode.
 signal dialogue_started(id: String)
 ## Triggered when a single dialogue block has been processed.
-## Passes [param speaker] which can be a [String] or a [param CelestCharacter] resource, a [param dialogue] containing the text to be displayed
+## Passes [param speaker] which can be a [String] or a [param AriadneCharacter] resource, a [param dialogue] containing the text to be displayed
 ## and an [param options] list containing the texts for each option.
 signal dialogue_processed(speaker: Variant, dialogue: String, options: Array[String])
 ## Triggered when an option is selected
@@ -25,25 +25,25 @@ signal variable_changed(variable_name: String, value)
 ## Triggered when a dialogue tree has ended processing and reached the end of the dialogue.
 signal dialogue_ended
 ## Emitted when a node is processed, including nodes that do not display text.
-signal node_visited(node_name: String, dialogue_data: CelestDialogueData)
-signal trace_event(node_name: String, description: String, dialogue_data: CelestDialogueData)
+signal node_visited(node_name: String, dialogue_data: AriadneDialogueData)
+signal trace_event(node_name: String, description: String, dialogue_data: AriadneDialogueData)
 
-## Contains the [param CelestDialogueData] resource created using the Dialogue Nodes editor. It may contain nested [param CelestDialogueData] when processing a [param NestNode].[br]
+## Contains the [param AriadneDialogueData] resource created using the Dialogue Nodes editor. It may contain nested [param AriadneDialogueData] when processing a [param NestNode].[br]
 ## Note: Only use [member load_data] or [member set_data] to set its value.
-@export var data: CelestDialogueData
+@export var data: AriadneDialogueData
 ## Skip condition checks when processing options in the current dialog.
 @export var skip_options_condition_checks := false
 
-## Contains the variable data from the [param CelestDialogueData] parsed in an easy to access dictionary.[br]
+## Contains the variable data from the [param AriadneDialogueData] parsed in an easy to access dictionary.[br]
 ## Example: [code]{ "COINS": 10, "NAME": "Obama", "ALIVE": true }[/code]
 var character_variables: Dictionary = {}
 var variables: Dictionary
-## Contains all the [param CelestCharacter] resources loaded from the path in the [member data].
-var characters: Array[CelestCharacter]
+## Contains all the [param AriadneCharacter] resources loaded from the path in the [member data].
+var characters: Array[AriadneCharacter]
 
 var _running := false
 var _option_links := []
-var _data: Array[CelestDialogueData] = []
+var _data: Array[AriadneDialogueData] = []
 var _characters: Array[Array] = []
 var _nest_links: Array[String] = []
 var _last_speaker: Variant = ''
@@ -51,16 +51,16 @@ var _last_dialogue := ''
 var _current_node := ''
 
 
-## Loads the [param CelestDialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
+## Loads the [param AriadneDialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
 func load_data(path: String) -> void:
 	if not path.ends_with('.tres'): return
 	var new_data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE)
-	if not new_data is CelestDialogueData: return
+	if not new_data is AriadneDialogueData: return
 	set_data(new_data)
 
 
 ## Setter for [member data].
-func set_data(new_data: CelestDialogueData) -> void:
+func set_data(new_data: AriadneDialogueData) -> void:
 	# TODO : find out why empty data is being sent when adding file from inspector
 	data = new_data
 	_data.clear()
@@ -114,7 +114,7 @@ func select_option(idx: int) -> void:
 	_proceed(_option_links[idx])
 
 
-## Returns [code]true[/code] if the [CelestDialogueParser] is processing a dialogue tree.
+## Returns [code]true[/code] if the [AriadneDialogueParser] is processing a dialogue tree.
 func is_running() -> bool: return _running
 
 
@@ -346,9 +346,9 @@ func _process_nest(dict: Dictionary) -> void:
 			printerr('Invalid file: ', path)
 			_proceed(dict.link)
 			return
-		new_data = ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE) as CelestDialogueData
+		new_data = ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE) as AriadneDialogueData
 		if not new_data:
-			printerr('Invalid resource type: resource must be CelestDialogueData')
+			printerr('Invalid resource type: resource must be AriadneDialogueData')
 			_proceed(dict.link)
 			return
 	if not new_data.starts.has(dict.start_id):
@@ -502,7 +502,7 @@ func _resolve_speaker(value: Variant) -> Variant:
 			push_warning('Character variable has no assignment: ' + variable_name)
 			return variable_name
 		return character_variables[variable_name]
-	if value is CelestCharacter or value is String:
+	if value is AriadneCharacter or value is String:
 		return value
 	if value is int and value >= 0 and value < characters.size():
 		return characters[value]

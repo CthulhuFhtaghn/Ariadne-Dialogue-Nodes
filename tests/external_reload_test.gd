@@ -14,7 +14,7 @@ func check(value: bool, message: String) -> void:
 
 
 func _run() -> void:
-	var editor = load('res://addons/celest_dialogue_nodes/Editor.tscn').instantiate()
+	var editor = load('res://addons/ariadne_dialogue_nodes/Editor.tscn').instantiate()
 	root.add_child(editor)
 	var path := 'user://dialogue_external_reload.tres'
 	var data = ResourceLoader.load('res://data/dialogues/test_dialogue.tres', '', ResourceLoader.CACHE_MODE_IGNORE)

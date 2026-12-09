@@ -1,5 +1,5 @@
 @tool
-extends 'res://addons/celest_dialogue_nodes/nodes/dialogueNode.gd'
+extends 'res://addons/ariadne_dialogue_nodes/nodes/dialogueNode.gd'
 
 var variable_name := ''
 @onready var variable_selector: OptionButton = $Variable/Selector

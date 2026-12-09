@@ -46,7 +46,7 @@ func _ready() -> void:
 	dialogue_box._dialogue_parser.trace_event.connect(_on_trace_event)
 	
 	var config := ConfigFile.new()
-	config.load('res://addons/celest_dialogue_nodes/plugin.cfg')
+	config.load('res://addons/ariadne_dialogue_nodes/plugin.cfg')
 	version_number.text = config.get_value('plugin', 'version')
 
 
@@ -72,7 +72,7 @@ func _start_tree(start_name: String) -> void:
 	tools_tabs.current_tab = 2
 	
 	var start_node := graph.get_node(NodePath(start_name))
-	var data: CelestDialogueData = graph.get_data()
+	var data: AriadneDialogueData = graph.get_data()
 	var current: Dictionary = files.get_current_metadata()
 	data.characters = current['data'].characters.duplicate()
 	data.registered_signals = current['data'].registered_signals.duplicate()
@@ -252,7 +252,7 @@ func _on_search_changed(query: String) -> void:
 		var info: Dictionary = node._to_dict(graph)
 		if info.has('dialogue'): values.append(str(info.dialogue))
 		if info.has('speaker'):
-			values.append(info.speaker.name if info.speaker is CelestCharacter else str(info.speaker))
+			values.append(info.speaker.name if info.speaker is AriadneCharacter else str(info.speaker))
 		if info.has('signal_name'): values.append(str(info.signal_name))
 		if info.has('options'):
 			for option in info.options.values(): values.append(str(option.get('text', '')))
@@ -287,7 +287,7 @@ func _validate_graph(show_results := true) -> int:
 	problem_results.clear()
 	if not is_instance_valid(graph): return 0
 	var definitions: Dictionary = {}
-	var data: CelestDialogueData = files.get_current_metadata()['data']
+	var data: AriadneDialogueData = files.get_current_metadata()['data']
 	for definition in data.registered_signals:
 		if not definition or definition.identifier.strip_edges().is_empty():
 			_add_result(problem_results, 'Signal identifier is empty')
@@ -344,7 +344,7 @@ func _validate_graph(show_results := true) -> int:
 	return count
 
 
-func _on_node_visited(node_name: String, dialogue_data: CelestDialogueData) -> void:
+func _on_node_visited(node_name: String, dialogue_data: AriadneDialogueData) -> void:
 	var current: bool = dialogue_data == dialogue_box.data
 	var node_name_for_link := node_name if current else ''
 	_trace_node = node_name_for_link
@@ -352,6 +352,6 @@ func _on_node_visited(node_name: String, dialogue_data: CelestDialogueData) -> v
 	if current: _focus_node(node_name)
 
 
-func _on_trace_event(node_name: String, description: String, dialogue_data: CelestDialogueData) -> void:
+func _on_trace_event(node_name: String, description: String, dialogue_data: AriadneDialogueData) -> void:
 	_add_result(trace_results, description, node_name if dialogue_data == dialogue_box.data else '')
 

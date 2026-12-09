@@ -3,7 +3,7 @@ extends RefCounted
 ## Pulls the latest version of this addon from its git remote when the editor starts.
 ## Runs git in a background thread so the editor never waits on the network.
 
-const ADDON_DIR := "res://addons/celest_dialogue_nodes"
+const ADDON_DIR := "res://addons/ariadne_dialogue_nodes"
 const REMOTE := "origin"
 const BRANCH := "master"
 
@@ -76,10 +76,10 @@ func _report(result: Dictionary) -> void:
 	if result.is_empty():
 		return
 	if result.has("error"):
-		push_warning("Celest Dialogue auto-update: " + result["error"])
+		push_warning("Ariadne Dialogue auto-update: " + result["error"])
 	if result.get("updated", false):
-		print_rich("[color=green]Celest Dialogue Nodes updated:[/color]\n" + result["log"])
-		push_warning("Celest Dialogue Nodes was updated. Restart the editor to load the new version.")
+		print_rich("[color=green]Ariadne Dialogue Nodes updated:[/color]\n" + result["log"])
+		push_warning("Ariadne Dialogue Nodes was updated. Restart the editor to load the new version.")
 		EditorInterface.get_resource_filesystem().scan()
 	if result.get("dirty", false) or result.get("ahead", 0) > 0:
-		print_rich("[color=yellow]Celest Dialogue Nodes has local changes that are not pushed yet. Commit and push them so your other projects get them.[/color]")
+		print_rich("[color=yellow]Ariadne Dialogue Nodes has local changes that are not pushed yet. Commit and push them so your other projects get them.[/color]")

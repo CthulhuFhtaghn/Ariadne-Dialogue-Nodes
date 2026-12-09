@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/Forward.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/Forward.svg"
 dest_files=["res://.godot/imported/Forward.svg-c1b1a777ff07c51670af81aee330062b.ctex"]
 
 [params]

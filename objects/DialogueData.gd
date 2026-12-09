@@ -1,7 +1,7 @@
 @tool
-## Data for processing dialogue through a [param CelestDialogueParser].
-@icon('res://addons/celest_dialogue_nodes/icons/Dialogue.svg')
-class_name CelestDialogueData
+## Data for processing dialogue through a [param AriadneDialogueParser].
+@icon('res://addons/ariadne_dialogue_nodes/icons/Dialogue.svg')
+class_name AriadneDialogueData
 extends Resource
 
 ## Contains the start IDs as keys and their respective node name as values.
@@ -17,7 +17,7 @@ extends Resource
 ## Contains the node names of all the nodes not connected to a dialogue tree
 @export_storage var strays: Array[String] = []
 ## Characters available to this dialogue.
-@export var characters: Array[CelestCharacter] = []
+@export var characters: Array[AriadneCharacter] = []
 @export var character_variables: Array[String] = []
 ## Signals that can be emitted by this dialogue.
-@export var registered_signals: Array[CelestDialogueSignal] = []
+@export var registered_signals: Array[AriadneDialogueSignal] = []

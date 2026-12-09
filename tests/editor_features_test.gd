@@ -5,11 +5,11 @@ func _enter_tree() -> void:
 	call_deferred('_run')
 
 func _run() -> void:
-	var editor = load('res://addons/celest_dialogue_nodes/Editor.tscn').instantiate()
+	var editor = load('res://addons/ariadne_dialogue_nodes/Editor.tscn').instantiate()
 	get_tree().root.add_child(editor)
 	editor.undo_redo = get_undo_redo()
-	var data := CelestDialogueData.new()
-	var definition := CelestDialogueSignal.new()
+	var data := AriadneDialogueData.new()
+	var definition := AriadneDialogueSignal.new()
 	definition.identifier = 'quest_started'
 	definition.value_type = TYPE_INT
 	data.registered_signals = [definition]
@@ -60,7 +60,7 @@ func _run() -> void:
 	assert(history.undo())
 	assert(response.options.has(one) and one.line_edit.text == 'First')
 	assert(graph.get_connections(response.name, 1)[0].to_node == sig.name)
-	var graph_copy = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var graph_copy = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	get_tree().root.add_child(graph_copy)
 	graph_copy.load_data(graph.get_data())
 	assert(graph_copy.get_connections(response.name, 0)[0].to_node == end.name)
@@ -108,7 +108,7 @@ func _run() -> void:
 			missing_detected = true
 	assert(missing_detected)
 	sig._set_state('renamed', 42, false)
-	var duplicate_definition := CelestDialogueSignal.new()
+	var duplicate_definition := AriadneDialogueSignal.new()
 	duplicate_definition.identifier = 'renamed'
 	data.registered_signals.append(duplicate_definition)
 	editor.files._refresh_dialogue_properties()
@@ -143,9 +143,9 @@ func _run() -> void:
 	assert(editor.trace_results.item_count >= 5)
 	assert(editor.trace_results.get_item_text(editor.trace_results.item_count - 2).contains('Signal renamed'))
 	assert(end.selected)
-	var parser := CelestDialogueParser.new()
+	var parser := AriadneDialogueParser.new()
 	get_tree().root.add_child(parser)
-	var branch_data := CelestDialogueData.new()
+	var branch_data := AriadneDialogueData.new()
 	branch_data.starts = {'TEST': '0_1'}
 	branch_data.nodes = {'0_1': {'link': '5_1'}, '5_1': {'condition': [], 'true': 'END', 'false': 'END'}}
 	var branches: Array[String] = []
@@ -154,17 +154,17 @@ func _run() -> void:
 	parser.start('TEST')
 	assert(branches == ['Condition: true'])
 	parser.queue_free()
-	var duplicate_graph = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var duplicate_graph = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	get_tree().root.add_child(duplicate_graph)
 	for index in 2:
 		var duplicate_start = duplicate_graph.add_node(0)
 		duplicate_start.set_ID('DUPLICATE')
 		var duplicate_line = duplicate_graph.add_node(1)
 		duplicate_graph.connect_node(duplicate_start.name, 0, duplicate_line.name, 0)
-	var saved: CelestDialogueData = duplicate_graph.get_data()
+	var saved: AriadneDialogueData = duplicate_graph.get_data()
 	assert(saved.starts.size() == 1 and saved.strays.size() == 1)
 	duplicate_graph.load_data(saved)
 	assert(duplicate_graph.starts.size() == 2 and duplicate_graph.get_connection_list().size() == 2)
 	duplicate_graph.queue_free()
-	print('CELEST EDITOR FEATURES TEST PASSED')
+	print('ARIADNE EDITOR FEATURES TEST PASSED')
 	editor.queue_free()

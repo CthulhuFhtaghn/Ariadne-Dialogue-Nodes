@@ -7,7 +7,7 @@ path="res://.godot/imported/Poppins-Italic.ttf-27a9c18b6ee9d95c4d97bfba485656dc.
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/themes/Poppins-Italic.ttf"
+source_file="res://addons/ariadne_dialogue_nodes/themes/Poppins-Italic.ttf"
 dest_files=["res://.godot/imported/Poppins-Italic.ttf-27a9c18b6ee9d95c4d97bfba485656dc.fontdata"]
 
 [params]

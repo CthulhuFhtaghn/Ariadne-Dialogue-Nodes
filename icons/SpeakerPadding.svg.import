@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/SpeakerPadding.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/SpeakerPadding.svg"
 dest_files=["res://.godot/imported/SpeakerPadding.svg-385af4cada17a34834e9d7a8432f4634.ctex"]
 
 [params]

@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://addons/celest_dialogue_nodes/icons/ExternalLink.svg"
+source_file="res://addons/ariadne_dialogue_nodes/icons/ExternalLink.svg"
 dest_files=["res://.godot/imported/ExternalLink.svg-499d6bb2a8a79d418b3a24b56f63b6d1.ctex"]
 
 [params]

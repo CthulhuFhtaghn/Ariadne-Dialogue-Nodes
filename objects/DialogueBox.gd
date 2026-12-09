@@ -1,13 +1,13 @@
 @tool
 ## A node for displaying branching dialogues, primarily created using the Dialogue Nodes editor.
-class_name CelestDialogueBox
+class_name AriadneDialogueBox
 extends Panel
  
 
 ## Triggered when a dialogue has started. Passes [param id] of the dialogue tree as defined in the StartNode.
 signal dialogue_started(id: String)
 ## Triggered when a single dialogue block has been processed.
-## Passes [param speaker] which can be a [String] or a [param CelestCharacter] resource, a [param dialogue] containing the text to be displayed
+## Passes [param speaker] which can be a [String] or a [param AriadneCharacter] resource, a [param dialogue] containing the text to be displayed
 ## and an [param options] list containing the texts for each option.
 signal dialogue_processed(speaker: Variant, dialogue: String, options: Array[String])
 ## Triggered when an option is selected
@@ -22,13 +22,13 @@ signal dialogue_named_signal(signal_name: String, value: Variant)
 ## Passes the [param variable_name] along with it's [param value]
 signal variable_changed(variable_name: String, value)
 ## Triggered when a dialogue tree has ended processing and reached the end of the dialogue.
-## The [CelestDialogueBox] may hide based on the [member hide_on_dialogue_end] property.
+## The [AriadneDialogueBox] may hide based on the [member hide_on_dialogue_end] property.
 signal dialogue_ended
 
 
 @export_group('Data')
-## Contains the [param CelestDialogueData] resource created using the Dialogue Nodes editor.
-@export var data: CelestDialogueData :
+## Contains the [param AriadneDialogueData] resource created using the Dialogue Nodes editor.
+@export var data: AriadneDialogueData :
 	get:
 		return data
 	set(value):
@@ -52,7 +52,7 @@ signal dialogue_ended
 		hide_portrait = value
 		if portrait: portrait.visible = not hide_portrait
 ## Sample portrait image that is visible in editor. This will not show in-game.
-@export var sample_portrait := preload('res://addons/celest_dialogue_nodes/icons/Portrait.png') :
+@export var sample_portrait := preload('res://addons/ariadne_dialogue_nodes/icons/Portrait.png') :
 	set(value):
 		sample_portrait = value
 		if portrait: portrait.texture = sample_portrait
@@ -65,9 +65,9 @@ signal dialogue_ended
 ## Custom RichTextEffects that can be used in the dialogue as bbcodes.[br]
 ## Example: [code][ghost]Spooky dialogue![/ghost][/code]
 @export var custom_effects: Array[RichTextEffect] = [
-	CelestRichTextWait.new(),
-	CelestRichTextGhost.new(),
-	CelestRichTextMatrix.new()
+	AriadneRichTextWait.new(),
+	AriadneRichTextGhost.new(),
+	AriadneRichTextMatrix.new()
 	]
 
 @export_group('Options')
@@ -90,7 +90,7 @@ signal dialogue_ended
 				button.text = 'Option '+str(idx+1)
 				button.pressed.connect(select_option.bind(idx))
 ## Icon displayed when no text options are available.
-@export var next_icon: Texture2D = preload('res://addons/celest_dialogue_nodes/icons/Play.svg')
+@export var next_icon: Texture2D = preload('res://addons/ariadne_dialogue_nodes/icons/Play.svg')
 ## Alignment of options.
 @export_enum('Begin', 'Center', 'End') var options_alignment := 2 :
 	set(value):
@@ -138,26 +138,26 @@ signal dialogue_ended
 ## Hide dialogue box at the end of a dialogue
 @export var hide_on_dialogue_end := true
 
-## Contains the variable data from the [param CelestDialogueData] parsed in an easy to access dictionary.[br]
+## Contains the variable data from the [param AriadneDialogueData] parsed in an easy to access dictionary.[br]
 ## Example: [code]{ "COINS": 10, "NAME": "Obama", "ALIVE": true }[/code]
 var variables: Dictionary
-## Contains all the [param CelestCharacter] resources loaded from the path in the [member data].
-var characters: Array[CelestCharacter]
-## Displays the portrait image of the speaker in the [CelestDialogueBox]. Access the speaker's texture by [member CelestDialogueBox.portrait.texture]. This value is automatically set while running a dialogue tree.
+## Contains all the [param AriadneCharacter] resources loaded from the path in the [member data].
+var characters: Array[AriadneCharacter]
+## Displays the portrait image of the speaker in the [AriadneDialogueBox]. Access the speaker's texture by [member AriadneDialogueBox.portrait.texture]. This value is automatically set while running a dialogue tree.
 var portrait: TextureRect
-## Displays the name of the speaker in the [CelestDialogueBox]. Access the speaker name by [code]CelestDialogueBox.speaker_label.text[/code]. This value is automatically set while running a dialogue tree.
+## Displays the name of the speaker in the [AriadneDialogueBox]. Access the speaker name by [code]AriadneDialogueBox.speaker_label.text[/code]. This value is automatically set while running a dialogue tree.
 var speaker_label: Label
 ## Displays the dialogue text. This node's value is automatically set while running a dialogue tree.
 var dialogue_label: RichTextLabel
 ## Contains all the option buttons. The currently displayed options are visible while the rest are hidden. This value is automatically set while running a dialogue tree.
 var options_container: BoxContainer
 
-# [param CelestDialogueParser] used for parsing the dialogue [member data].[br]
-# NOTE: Using [param CelestDialogueParser] as a child instead of extending from it, because [CelestDialogueBox] needs to extend from [Panel].
-var _dialogue_parser: CelestDialogueParser
+# [param AriadneDialogueParser] used for parsing the dialogue [member data].[br]
+# NOTE: Using [param AriadneDialogueParser] as a child instead of extending from it, because [AriadneDialogueBox] needs to extend from [Panel].
+var _dialogue_parser: AriadneDialogueParser
 var _main_container: BoxContainer
 var _sub_container: BoxContainer
-var _wait_effect: CelestRichTextWait
+var _wait_effect: AriadneRichTextWait
 
 
 func _enter_tree() -> void:
@@ -209,7 +209,7 @@ func _enter_tree() -> void:
 	options_vertical = options_vertical
 	options_position = options_position
 	
-	_dialogue_parser = CelestDialogueParser.new()
+	_dialogue_parser = AriadneDialogueParser.new()
 	add_child(_dialogue_parser)
 	_dialogue_parser.data = data
 	variables = _dialogue_parser.variables
@@ -227,7 +227,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	for effect in custom_effects:
-		if effect is CelestRichTextWait:
+		if effect is AriadneRichTextWait:
 			_wait_effect = effect
 			_wait_effect.wait_finished.connect(_on_wait_finished)
 			break
@@ -275,7 +275,7 @@ func select_option(idx: int) -> void:
 	_dialogue_parser.select_option(idx)
 
 
-## Returns [code]true[/code] if the [CelestDialogueBox] is processing a dialogue tree.
+## Returns [code]true[/code] if the [AriadneDialogueBox] is processing a dialogue tree.
 func is_running() -> bool:
 	return _dialogue_parser.is_running()
 
@@ -293,7 +293,7 @@ func _on_dialogue_processed(speaker: Variant, dialogue: String, options: Array[S
 	speaker_label.text = ''
 	portrait.texture = null
 	portrait.visible = not hide_portrait
-	if speaker is CelestCharacter:
+	if speaker is AriadneCharacter:
 		speaker_label.text = speaker.name
 		speaker_label.modulate = speaker.color
 		portrait.texture = speaker.image
@@ -307,7 +307,7 @@ func _on_dialogue_processed(speaker: Variant, dialogue: String, options: Array[S
 	dialogue_label.text = _dialogue_parser._update_wait_tags(dialogue_label, dialogue)
 	dialogue_label.get_v_scroll_bar().set_value_no_signal(0)
 	for effect in custom_effects:
-		if effect is CelestRichTextWait:
+		if effect is AriadneRichTextWait:
 			effect.skip = false
 			break
 	

@@ -5,16 +5,16 @@ func _enter_tree() -> void:
 	call_deferred('_run')
 
 func _run() -> void:
-	var editor = load('res://addons/celest_dialogue_nodes/Editor.tscn').instantiate()
+	var editor = load('res://addons/ariadne_dialogue_nodes/Editor.tscn').instantiate()
 	get_tree().root.add_child(editor)
 	editor.undo_redo = get_undo_redo()
-	var data := CelestDialogueData.new()
-	var character := CelestCharacter.new()
+	var data := AriadneDialogueData.new()
+	var character := AriadneCharacter.new()
 	character.name = 'Alice'
 	data.characters = [character]
 	var types := [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]
 	for type in types:
-		var definition := CelestDialogueSignal.new()
+		var definition := AriadneDialogueSignal.new()
 		definition.identifier = 'signal_' + str(type)
 		definition.value_type = type
 		data.registered_signals.append(definition)
@@ -49,9 +49,9 @@ func _run() -> void:
 		var encoded: Dictionary = node._to_dict(graph)
 		assert(encoded.signal_name == 'signal_' + str(types[index]))
 		assert(typeof(encoded.value) == types[index] and encoded.value == expected[index])
-		var parsed := CelestDialogueParser.new()
+		var parsed := AriadneDialogueParser.new()
 		get_tree().root.add_child(parsed)
-		var current := CelestDialogueData.new()
+		var current := AriadneDialogueData.new()
 		current.starts = {'TEST': '0_1'}
 		current.nodes = {'0_1': {'link': '3_1'}, '3_1': encoded}
 		var emitted: Array = []
@@ -64,9 +64,9 @@ func _run() -> void:
 	graph.connect_node(start.name, 0, node.name, 0)
 	editor.files.save_file()
 	var loaded = ResourceLoader.load('user://one.tres', '', ResourceLoader.CACHE_MODE_IGNORE)
-	assert(loaded is CelestDialogueData and loaded.registered_signals.size() == 5)
+	assert(loaded is AriadneDialogueData and loaded.registered_signals.size() == 5)
 	assert(loaded.characters[0].name == 'Alice')
-	var other := CelestDialogueData.new()
+	var other := AriadneDialogueData.new()
 	editor.files.create_entry('two.tres', 'user://two.tres', other)
 	assert(editor.files.get_current_metadata().data == other)
 	editor.files.switch_file(0)
@@ -75,7 +75,7 @@ func _run() -> void:
 	data.registered_signals[2].identifier = 'changed'
 	assert(editor.files.get_current_metadata().modified)
 	assert(node.selector.get_item_text(3) == 'changed')
-	for display_script in [load('res://addons/celest_dialogue_nodes/objects/DialogueBox.gd'), load('res://addons/celest_dialogue_nodes/objects/DialogueBubble.gd')]:
+	for display_script in [load('res://addons/ariadne_dialogue_nodes/objects/DialogueBox.gd'), load('res://addons/ariadne_dialogue_nodes/objects/DialogueBubble.gd')]:
 		var display = display_script.new()
 		get_tree().root.add_child(display)
 		var relayed: Array = []
@@ -83,9 +83,9 @@ func _run() -> void:
 		display._on_dialogue_named_signal('test', 42)
 		assert(relayed == [['test', 42]])
 		display.queue_free()
-	var legacy_parser := CelestDialogueParser.new()
+	var legacy_parser := AriadneDialogueParser.new()
 	get_tree().root.add_child(legacy_parser)
-	var legacy_data := CelestDialogueData.new()
+	var legacy_data := AriadneDialogueData.new()
 	legacy_data.starts = {'TEST': '0_1'}
 	legacy_data.nodes = {'0_1': {'link': '3_1'}, '3_1': {'signalValue': 'old', 'link': 'END'}}
 	var legacy_values: Array = []
@@ -101,4 +101,4 @@ func _run() -> void:
 		if metadata.variables.get_parent() == null:
 			metadata.variables.queue_free()
 	editor.queue_free()
-	print('CELEST DIALOGUE PROPERTIES SIGNALS TEST PASSED')
+	print('ARIADNE DIALOGUE PROPERTIES SIGNALS TEST PASSED')

@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/graph.gd" id="1_7isyk"]
-[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/editor/connection_preview.gd" id="2_preview"]
+[ext_resource type="Script" path="res://addons/ariadne_dialogue_nodes/editor/graph.gd" id="1_7isyk"]
+[ext_resource type="Script" path="res://addons/ariadne_dialogue_nodes/editor/connection_preview.gd" id="2_preview"]
 
 [node name="Graph" type="GraphEdit"]
 custom_minimum_size = Vector2(400, 0)

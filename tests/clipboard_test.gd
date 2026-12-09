@@ -3,13 +3,13 @@ extends EditorPlugin
 
 
 func _enter_tree() -> void:
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().create_timer(15.0).timeout.connect(func(): get_tree().quit(1))
 	call_deferred('_run')
 
 
 func _graph() -> GraphEdit:
-	var graph = load('res://addons/celest_dialogue_nodes/editor/Graph.tscn').instantiate()
+	var graph = load('res://addons/ariadne_dialogue_nodes/editor/Graph.tscn').instantiate()
 	get_editor_interface().get_editor_main_screen().add_child(graph)
 	graph.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	graph.size = Vector2(1800, 1000)
@@ -39,9 +39,9 @@ func _shortcut(key: Key, control := true) -> InputEventKey:
 
 func _run() -> void:
 	var graph = _graph()
-	var character := CelestCharacter.new()
+	var character := AriadneCharacter.new()
 	character.name = 'Speaker'
-	graph._on_characters_updated([character] as Array[CelestCharacter])
+	graph._on_characters_updated([character] as Array[AriadneCharacter])
 	var start = graph.add_node(0, '', Vector2(40, 80))
 	start.set_ID('INTRO')
 	var line = graph.add_node(1, '', Vector2(400, 80))
@@ -161,7 +161,7 @@ func _run() -> void:
 	await _settle()
 	assert(_count(destination) == 10)
 	# Save/reload does not reconnect any boundary wire to an original node.
-	var saved: CelestDialogueData = destination.get_data()
+	var saved: AriadneDialogueData = destination.get_data()
 	var reloaded = _graph()
 	reloaded.load_data(saved)
 	assert(_count(reloaded) == 10 and reloaded.get_connection_list().size() == 8)
@@ -234,8 +234,8 @@ func _run() -> void:
 	for test_graph in [plain, reloaded, destination, graph, all_types, menu_target]:
 		test_graph.queue_free()
 	await get_tree().process_frame
-	print('CELEST CLIPBOARD TEST PASSED')
-	if OS.has_environment('CELEST_TEST_EXIT'):
+	print('ARIADNE CLIPBOARD TEST PASSED')
+	if OS.has_environment('ARIADNE_TEST_EXIT'):
 		get_tree().quit()
 
 
