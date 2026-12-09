@@ -16,7 +16,8 @@ func run() -> void:
 			assert(graph.get_connections(source.name, port).size() == 1)
 			var link: Dictionary = graph.get_connections(source.name, port)[0]
 			var target = graph.get_node(NodePath(link.to_node))
-			assert(target.name.begins_with(str(1 if id == 0 else id) + "_"))
+			# Every free output creates a Dialogue node.
+			assert(target.name.begins_with(str(graph.DIALOGUE_NODE_TYPE) + "_"))
 		var data: AriadneDialogueData = graph.get_data()
 		assert(not data.nodes.is_empty())
 		graph.queue_free()

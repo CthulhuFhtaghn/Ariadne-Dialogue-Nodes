@@ -20,6 +20,13 @@ var text := ''
 var filter_popup_offset := 50
 
 
+func _ready() -> void:
+	# Symbols are set from code so the scene file stays ASCII.
+	$MoveUp.text = char(0x2191)
+	$MoveDown.text = char(0x2193)
+	$Delete.text = char(0x00D7)
+
+
 func set_text(new_text: String) -> void:
 	if line_edit.text != new_text:
 		line_edit.text = new_text

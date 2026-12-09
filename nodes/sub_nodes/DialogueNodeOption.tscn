@@ -22,19 +22,16 @@ placeholder_text = "Option Text"
 [node name="MoveUp" type="Button" parent="."]
 visible = false
 layout_mode = 2
-text = "↑"
 tooltip_text = "Move answer up"
 
 [node name="MoveDown" type="Button" parent="."]
 visible = false
 layout_mode = 2
-text = "↓"
 tooltip_text = "Move answer down"
 
 [node name="Delete" type="Button" parent="."]
 visible = false
 layout_mode = 2
-text = "×"
 tooltip_text = "Delete answer"
 
 [node name="FilterPanel" type="PopupPanel" parent="."]

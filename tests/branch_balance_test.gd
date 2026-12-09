@@ -25,4 +25,5 @@ func run():
 			graph.load_data(data)
 			assert(graph.get_connections(node.name).size()==3)
 	graph.queue_free()
+	print("ARIADNE BRANCH BALANCE TEST PASSED")
 	quit()

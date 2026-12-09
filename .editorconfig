@@ -1,0 +1,14 @@
+# Keep editors from saving addon files in a local code page such as Windows-1251.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.gd]
+indent_style = tab
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2

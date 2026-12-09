@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/ariadne_dialogue_nodes/nodes/unknownNode.gd" id="1"]
+
+[node name="UnknownNode" type="GraphNode"]
+custom_minimum_size = Vector2(260, 0)
+offset_right = 260.0
+offset_bottom = 120.0
+title = "Unknown node"
+slot/0/left_enabled = true
+slot/0/left_type = 0
+slot/0/left_color = Color(1, 1, 1, 1)
+slot/0/right_enabled = false
+script = ExtResource("1")
+
+[node name="Info" type="Label" parent="."]
+layout_mode = 2
+modulate = Color(1, 0.6, 0.5, 1)
+text = "Node type is not configured."

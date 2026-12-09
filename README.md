@@ -40,15 +40,47 @@ a node inside a NodeGroup creates the new node in the same NodeGroup, and the
 NodeGroup grows to fit it. Undo removes the node and restores the NodeGroup's
 previous size.
 
-## Game kink events
+## Custom nodes
 
-`kinkEventSignal` is registered in `data/dialogues/test_dialogue.tres` with a String value.
-Select it in a Signal node and enter the kink's `kink_id` (for example, `masochism`).
-When reached during gameplay, it emits `Global.kinkEventSignal` once. Each current
-party member with a matching kink gains that resource's `arousal_on_event_signal`
-(default 15), without stimulation. It also works while dialogue pauses the world.
-Editor previews only display the signal and do not change party arousal.
+Node types 0-12 are built in. A game adds its own node types in
+**Project Settings > Ariadne Dialogue Nodes > Custom Nodes** (enable
+*Advanced Settings* if the section is hidden):
 
-For other dialogue files, add `res://data/dialogues/signals/kink_event_signal.tres`
-to their Registered Signals array. From game scripts, emit directly:
-`Global.kinkEventSignal.emit("masochism")`.
+| Setting | Meaning |
+| --- | --- |
+| `scenes` | Editor `GraphNode` scenes. Entry 0 is node type 13, entry 1 is 14, and so on. |
+| `processors` | Scripts with a static `process(parser, fields)` that run the node in game, in the same order. |
+
+Keep the order stable, because saved dialogues store the type number. Restart
+the editor after changing the list. A custom node can reuse editor features by
+defining the same methods as the built-in nodes, for example
+`set_character_variables` and `_on_characters_updated` for a speaker selector.
+
+If a dialogue contains a node type the project does not define, the editor
+shows an "Unknown node" placeholder that keeps its data when saving, and the
+parser reports an error and continues from the node's `link`.
+
+Projects that still have the files formerly hard-coded as types 13-15
+(`res://scenes/dialogue/*.tscn` and `res://other/dialogue/*.gd`) are
+registered automatically the first time the plugin loads.
+
+## Auto-update
+
+When the addon is a git checkout (for example a submodule), it fast-forwards
+from `origin/master` in the background each time the editor starts. Turn this
+off in **Project Settings > Ariadne Dialogue Nodes > Auto Update**. Local edits
+are stashed and restored around the update; re-imported `.import` files do not
+count as unpushed changes.
+
+## File encoding
+
+All text files are UTF-8 with LF line endings (see `.gitattributes` and
+`.editorconfig`). Configure your editor to keep it that way; saving a file in
+Windows-1251 or another code page breaks non-ASCII text. Scene files keep
+symbols such as arrows out of the file and set them from scripts.
+
+## Tests
+
+`tests/run_tests.sh <path-to-godot>` copies the addon into a temporary
+project and runs every test. GitHub Actions runs the same script on each push
+and pull request.
