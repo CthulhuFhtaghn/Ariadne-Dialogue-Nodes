@@ -279,7 +279,7 @@ func _process_fork(dict : Dictionary) -> void:
 		if _check_condition(forks[i].condition):
 			result = forks[i].link
 			break
-	trace_event.emit(_current_node, 'Fork РІвЂ вЂ™ %s' % str(result), data)
+	trace_event.emit(_current_node, 'Fork → %s' % str(result), data)
 	_proceed(result)
 
 
