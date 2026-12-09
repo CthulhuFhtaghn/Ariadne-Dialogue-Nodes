@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3dbp6irse2o8"
-path="res://.godot/imported/tech-panel.png-7f2abe47498934b4b080638113a13f7f.ctex"
+path="res://.godot/imported/tech-panel.png-7b04076a1abff046f2ef9213d1c876e5.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/themes/tech-panel.png"
-dest_files=["res://.godot/imported/tech-panel.png-7f2abe47498934b4b080638113a13f7f.ctex"]
+dest_files=["res://.godot/imported/tech-panel.png-7b04076a1abff046f2ef9213d1c876e5.ctex"]
 
 [params]
 

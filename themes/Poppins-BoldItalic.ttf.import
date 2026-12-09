@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://duqsmowtjj3av"
-path="res://.godot/imported/Poppins-BoldItalic.ttf-e28004483632dac94360c1b69f6f66fc.fontdata"
+path="res://.godot/imported/Poppins-BoldItalic.ttf-6a79b17cb1f7a88784991bcf4b86981e.fontdata"
 
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/themes/Poppins-BoldItalic.ttf"
-dest_files=["res://.godot/imported/Poppins-BoldItalic.ttf-e28004483632dac94360c1b69f6f66fc.fontdata"]
+dest_files=["res://.godot/imported/Poppins-BoldItalic.ttf-6a79b17cb1f7a88784991bcf4b86981e.fontdata"]
 
 [params]
 

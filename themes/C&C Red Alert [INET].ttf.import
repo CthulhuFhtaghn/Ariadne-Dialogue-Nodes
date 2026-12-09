@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://bnqidxk7eb6h5"
-path="res://.godot/imported/C&C Red Alert [INET].ttf-396575253d23d0f83d90266307254ed4.fontdata"
+path="res://.godot/imported/C&C Red Alert [INET].ttf-507bddaf29692c28a58a0d8afe311e5c.fontdata"
 
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/themes/C&C Red Alert [INET].ttf"
-dest_files=["res://.godot/imported/C&C Red Alert [INET].ttf-396575253d23d0f83d90266307254ed4.fontdata"]
+dest_files=["res://.godot/imported/C&C Red Alert [INET].ttf-507bddaf29692c28a58a0d8afe311e5c.fontdata"]
 
 [params]
 

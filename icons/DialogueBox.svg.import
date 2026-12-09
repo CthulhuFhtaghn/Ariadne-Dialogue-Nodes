@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0crrwleg1bvq"
-path="res://.godot/imported/DialogueBox.svg-a31754f10f62230cb2996bd6c167096b.ctex"
+path="res://.godot/imported/DialogueBox.svg-918803a5503a51affcb08f69a0750102.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/icons/DialogueBox.svg"
-dest_files=["res://.godot/imported/DialogueBox.svg-a31754f10f62230cb2996bd6c167096b.ctex"]
+dest_files=["res://.godot/imported/DialogueBox.svg-918803a5503a51affcb08f69a0750102.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmrbqg0pl3jkq"
-path="res://.godot/imported/Back.svg-50036929da4a9ade09d59d326604176a.ctex"
+path="res://.godot/imported/Back.svg-adc1db489235d3d4b9ae7b8c230d798b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/icons/Back.svg"
-dest_files=["res://.godot/imported/Back.svg-50036929da4a9ade09d59d326604176a.ctex"]
+dest_files=["res://.godot/imported/Back.svg-adc1db489235d3d4b9ae7b8c230d798b.ctex"]
 
 [params]
 

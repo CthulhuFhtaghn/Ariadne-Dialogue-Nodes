@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd7doq34hixvr"
-path="res://.godot/imported/Portrait.png-473b05823eb9f546af9ba67a909f2f16.ctex"
+path="res://.godot/imported/Portrait.png-677fbe6c14bcfee1a0cff748064e0d49.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/icons/Portrait.png"
-dest_files=["res://.godot/imported/Portrait.png-473b05823eb9f546af9ba67a909f2f16.ctex"]
+dest_files=["res://.godot/imported/Portrait.png-677fbe6c14bcfee1a0cff748064e0d49.ctex"]
 
 [params]
 

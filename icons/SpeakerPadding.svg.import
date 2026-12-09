@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1r5h4qbb4ns5"
-path="res://.godot/imported/SpeakerPadding.svg-385af4cada17a34834e9d7a8432f4634.ctex"
+path="res://.godot/imported/SpeakerPadding.svg-261ddf9c88c38060021e3026d76f0830.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/ariadne_dialogue_nodes/icons/SpeakerPadding.svg"
-dest_files=["res://.godot/imported/SpeakerPadding.svg-385af4cada17a34834e9d7a8432f4634.ctex"]
+dest_files=["res://.godot/imported/SpeakerPadding.svg-261ddf9c88c38060021e3026d76f0830.ctex"]
 
 [params]
 
