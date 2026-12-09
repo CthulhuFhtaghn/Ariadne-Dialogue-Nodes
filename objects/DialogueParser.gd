@@ -140,7 +140,7 @@ func _proceed(node_name: String) -> void:
 		_process_condition,
 		_process_nest,
 		_process_fork,
-		func(): pass, # graph frame
+		func(): pass, # NodeGroup
 		_process_named_signal,
 		_process_response,
 		_process_random,

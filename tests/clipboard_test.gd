@@ -59,8 +59,8 @@ func _run() -> void:
 	var frame = graph.add_node(8, '', Vector2(380, 60))
 	frame.title = 'Branch'
 	frame.tint_color = Color.CORNFLOWER_BLUE
-	graph.attach_node_to_frame(line.name, frame.name)
-	graph.attach_node_to_frame(response.name, frame.name)
+	graph.attach_node_to_group(line.name, frame.name)
+	graph.attach_node_to_group(response.name, frame.name)
 	graph.connect_node(start.name, 0, line.name, 0)
 	graph.connect_node(line.name, 0, response.name, 0)
 	graph.connect_node(response.name, 0, signal_node.name, 0)
@@ -229,7 +229,7 @@ func _run() -> void:
 		for element in test_graph.get_children():
 			if element is GraphFrame:
 				for child_name in element.attached_nodes.duplicate():
-					test_graph.detach_node_from_frame(child_name, element.name)
+					test_graph.detach_node_from_group(child_name, element.name)
 	await get_tree().process_frame
 	for test_graph in [plain, reloaded, destination, graph, all_types, menu_target]:
 		test_graph.queue_free()

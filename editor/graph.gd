@@ -15,7 +15,7 @@ signal run_requested(start_node_idx: int)
 	preload('res://addons/ariadne_dialogue_nodes/nodes/ConditionNode.tscn'),
 	preload('res://addons/ariadne_dialogue_nodes/nodes/NestNode.tscn'),
 	preload('res://addons/ariadne_dialogue_nodes/nodes/ForkNode.tscn'),
-	preload('res://addons/ariadne_dialogue_nodes/nodes/GraphFrame.tscn'),
+	preload('res://addons/ariadne_dialogue_nodes/nodes/NodeGroup.tscn'),
 	preload('res://addons/ariadne_dialogue_nodes/nodes/SignalNode.tscn'), # Legacy node ID 9.
 	preload('res://addons/ariadne_dialogue_nodes/nodes/ResponseNode.tscn'),
 	preload('res://addons/ariadne_dialogue_nodes/nodes/RandomNode.tscn'),
@@ -362,6 +362,10 @@ func _finish_centering_connected_node(node: GraphElement, initial_position: Vect
 	if not is_instance_valid(node) or not is_instance_valid(source) or node.get_parent() != self or node.position_offset != initial_position:
 		return
 	node.position_offset = _connected_node_position(source, port, node.size, node)
+	var group := _group_of(node.name)
+	if group:
+		# Refit the NodeGroup around the node's final position and size.
+		attach_graph_element_to_frame(node.name, group.name)
 
 
 func get_data() -> AriadneDialogueData:
@@ -568,7 +572,7 @@ func remove_from_starts(node_name: String) -> void:
 	starts.erase(node_name)
 
 
-func attach_node_to_frame(element: StringName, frame: StringName) -> void:
+func attach_node_to_group(element: StringName, frame: StringName) -> void:
 	attach_graph_element_to_frame(element, frame)
 	
 	var frame_node: GraphFrame = get_node(NodePath(frame))
@@ -587,7 +591,7 @@ func attach_node_to_frame(element: StringName, frame: StringName) -> void:
 	)
 
 
-func detach_node_from_frame(element: StringName, frame: StringName) -> void:
+func detach_node_from_group(element: StringName, frame: StringName) -> void:
 	detach_graph_element_from_frame(element)
 	
 	var frame_node: GraphFrame = get_node(NodePath(frame))
@@ -630,8 +634,11 @@ func _on_add_menu_pressed(id: int) -> GraphElement:
 	if id >= EditCommand.COPY:
 		_run_edit_command(id, true)
 		return null
+	var group := _requested_group()
 	if not undo_redo:
 		var node := add_node(id)
+		if group:
+			attach_node_to_group(node.name, group.name)
 		request_node = ''
 		request_port = -1
 		_on_modified()
@@ -641,6 +648,10 @@ func _on_add_menu_pressed(id: int) -> GraphElement:
 	
 	var prev_connection := get_connections(request_node, request_port)
 	var new_node: GraphElement = add_node(id)
+	var group_state := {}
+	if group:
+		group_state = {'offset': group.position_offset, 'size': group.size}
+		attach_node_to_group(new_node.name, group.name)
 	
 	undo_redo.create_action('Add graph node')
 	undo_redo.add_do_method(self, 'add_child', new_node)
@@ -656,6 +667,11 @@ func _on_add_menu_pressed(id: int) -> GraphElement:
 			undo_redo.add_undo_method(self, 'connect_node', request_node, request_port, prev_connection[0]['to_node'], prev_connection[0]['to_port'])
 		undo_redo.add_do_method(self, 'connect_node', request_node, request_port, new_node.name, 0)
 		undo_redo.add_undo_method(self, 'disconnect_node', request_node, request_port, new_node.name, 0)
+	if group:
+		undo_redo.add_do_method(self, 'attach_node_to_group', new_node.name, group.name)
+		undo_redo.add_undo_method(self, 'detach_node_from_group', new_node.name, group.name)
+		undo_redo.add_undo_property(group, 'position_offset', group_state.offset)
+		undo_redo.add_undo_property(group, 'size', group_state.size)
 	undo_redo.add_undo_method(self, 'disconnect_node_signals', new_node)
 	if id == 0:
 		undo_redo.add_undo_method(self, 'remove_from_starts', new_node.name)
@@ -669,6 +685,20 @@ func _on_add_menu_pressed(id: int) -> GraphElement:
 	# set slot colors
 	update_slots_color([new_node])
 	return new_node
+
+
+# A node created from an output of a grouped node joins the same NodeGroup.
+func _requested_group() -> GraphFrame:
+	if request_port < 0 or request_node == '':
+		return null
+	return _group_of(request_node)
+
+
+func _group_of(element: StringName) -> GraphFrame:
+	for child in get_children():
+		if child is GraphFrame and child.attached_nodes.has(element):
+			return child
+	return null
 
 
 func _on_node_selected(node: GraphElement) -> void:
@@ -752,10 +782,10 @@ func _selected_elements() -> Array:
 	for node in get_children():
 		if node is GraphElement and node.selected:
 			result.append(node)
-	return _expand_frames(result)
+	return _expand_groups(result)
 
 
-func _expand_frames(result: Array) -> Array:
+func _expand_groups(result: Array) -> Array:
 	# A selected frame represents its contents, including nested frames.
 	var index := 0
 	while index < result.size():
@@ -875,7 +905,7 @@ func _paste_data(data: Dictionary, target: Vector2, action_name: String) -> void
 		if node is GraphFrame:
 			for child_name in data.nodes[old_name].data.attached_nodes:
 				if names.has(String(child_name)):
-					attach_node_to_frame(names[String(child_name)].name, node.name)
+					attach_node_to_group(names[String(child_name)].name, node.name)
 	_select_elements(clones)
 	update_slots_color(clones)
 	_on_modified()
@@ -919,7 +949,7 @@ func _remove_fragment(fragment: Dictionary, selection: Array) -> void:
 	_clear_connection_preview()
 	deselect_all_nodes()
 	for attachment in fragment.attachments:
-		detach_node_from_frame(attachment.element, attachment.frame)
+		detach_node_from_group(attachment.element, attachment.frame)
 	for connection in fragment.connections:
 		disconnect_node(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
 	for node in fragment.nodes:
@@ -939,7 +969,7 @@ func _restore_fragment(fragment: Dictionary, selection: Array) -> void:
 	for connection in fragment.connections:
 		connect_node(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
 	for attachment in fragment.attachments:
-		attach_node_to_frame(attachment.element, attachment.frame)
+		attach_node_to_group(attachment.element, attachment.frame)
 	for frame_name in fragment.frames:
 		var frame: GraphFrame = get_node(NodePath(frame_name))
 		frame.position_offset = fragment.frames[frame_name].offset
@@ -972,7 +1002,7 @@ func _on_delete_nodes_request(nodes: Array) -> void:
 		var node := get_node_or_null(NodePath(node_name)) as GraphElement
 		if node:
 			elements.append(node)
-	_delete_elements(_expand_frames(elements) if not elements.is_empty() else _selected_elements())
+	_delete_elements(_expand_groups(elements) if not elements.is_empty() else _selected_elements())
 
 
 func _on_connection_to_empty(from_node: String, from_port: int, release_position :Vector2) -> void:
@@ -1078,28 +1108,28 @@ func _on_modified() -> void:
 func _on_graph_elements_linked_to_frame_request(elements: Array, frame: StringName) -> void:
 	if not undo_redo:
 		for element_name: StringName in elements:
-			attach_node_to_frame(element_name, frame)
+			attach_node_to_group(element_name, frame)
 		return
 	
-	undo_redo.create_action('Attach to frame')
+	undo_redo.create_action('Attach to NodeGroup')
 	for element_name: StringName in elements:
-		undo_redo.add_do_method(self, 'attach_node_to_frame', element_name, frame)
+		undo_redo.add_do_method(self, 'attach_node_to_group', element_name, frame)
 		undo_redo.add_do_method(self, '_on_modified')
 		undo_redo.add_undo_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, 'detach_node_from_frame', element_name, frame)
+		undo_redo.add_undo_method(self, 'detach_node_from_group', element_name, frame)
 	undo_redo.commit_action()
 
 
 func _on_graph_elements_unlinked_to_frame_request(element: StringName, frame: StringName) -> void:
 	if not undo_redo:
-		detach_node_from_frame(element, frame)
+		detach_node_from_group(element, frame)
 		return
 	
-	undo_redo.create_action('Detach from frame')
-	undo_redo.add_do_method(self, 'detach_node_from_frame', element, frame)
+	undo_redo.create_action('Detach from NodeGroup')
+	undo_redo.add_do_method(self, 'detach_node_from_group', element, frame)
 	undo_redo.add_do_method(self, '_on_modified')
 	undo_redo.add_undo_method(self, '_on_modified')
-	undo_redo.add_undo_method(self, 'attach_node_to_frame', element, frame)
+	undo_redo.add_undo_method(self, 'attach_node_to_group', element, frame)
 	undo_redo.commit_action()
 
 func _on_character_variables_updated(names: Array[String]) -> void:

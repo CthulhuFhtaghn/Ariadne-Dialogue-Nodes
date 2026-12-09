@@ -75,7 +75,7 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 
 func _after_loaded(graph: GraphEdit) -> void:
 	for node in attached_nodes:
-		graph.attach_node_to_frame(node, name)
+		graph.attach_node_to_group(node, name)
 	instruction_label.visible = attached_nodes.size() == 0
 
 

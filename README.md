@@ -26,11 +26,19 @@ connection counts in Godot's Output panel, or explain why nothing was copied.
 
 Copy and duplicate preserve node contents, sizes, relative positions, and wires
 between copied nodes, including loops and branches. Boundary wires are omitted.
-Selected frames include their contents and retain frame memberships. Start IDs
+Selected NodeGroups include their contents and retain NodeGroup memberships. Start IDs
 are made unique in the destination. Each paste, cut, duplicate, or deletion is
-one undo step, including boundary wires and frame memberships for cut/delete.
+one undo step, including boundary wires and NodeGroup memberships for cut/delete.
 Characters remain resource references; destination variables and registered
 signals are not imported automatically.
+
+## NodeGroups
+
+A NodeGroup (Godot `GraphFrame`, add-menu item `NodeGroup`) visually groups
+nodes. Drag nodes onto it to attach them. Clicking the `+` on a free output of
+a node inside a NodeGroup creates the new node in the same NodeGroup, and the
+NodeGroup grows to fit it. Undo removes the node and restores the NodeGroup's
+previous size.
 
 ## Game kink events
 
