@@ -9,9 +9,11 @@ const DialogueBoxIcon := preload('res://addons/celest_dialogue_nodes/icons/Dialo
 const DialogueBubbleIcon := preload('res://addons/celest_dialogue_nodes/icons/DialogueBubble.svg')
 
 const LAYOUT_SECTION := "CelestDialogueNodes"
+const AutoUpdate := preload('res://addons/celest_dialogue_nodes/auto_update.gd')
 
 var editor: Control
 var _restoring_session := false
+var _auto_update := AutoUpdate.new()
 
 
 func _enter_tree() -> void:
@@ -40,10 +42,14 @@ func _enter_tree() -> void:
 		DialogueBubbleIcon
 	)
 	
+	_auto_update.start()
+	
 	print_debug('Plugin Enabled')
 
 
 func _exit_tree() -> void:
+	_auto_update.stop()
+	
 	# remove from main viewport
 	if is_instance_valid(editor):
 		editor.queue_free()
@@ -161,4 +167,4 @@ func _edit(object) -> void:
 
 func _save_external_data() -> void:
 	if is_instance_valid(editor):
-		editor.files.save_all()
+		editor.files.save_all(true)

@@ -28,6 +28,7 @@ var _observed_data: CelestDialogueData
 var _pending_signal_list: Array[CelestDialogueSignal] = []
 var _pending_signal_data: CelestDialogueData
 var _allow_signal_list_change := false
+var _disk_check_elapsed := 0.0
 
 
 func _ready() -> void:
@@ -53,6 +54,57 @@ func _exit_tree() -> void:
 			inspector.property_edited.disconnect(_on_inspector_property_edited)
 
 
+func _process(delta: float) -> void:
+	# Open graphs are separate from the resource cache. Refresh clean tabs when
+	# another editor changes their file instead of saving the stale graph over it.
+	_disk_check_elapsed += delta
+	if _disk_check_elapsed < 1.0:
+		return
+	_disk_check_elapsed = 0.0
+	for idx in item_count:
+		_reload_external_file(idx)
+
+
+func _reload_external_file(idx: int) -> void:
+	var metadata: Dictionary = get_item_metadata(idx)
+	if metadata['modified']:
+		return
+	var path: String = metadata['path']
+	if not FileAccess.file_exists(path):
+		return
+	var disk_hash := FileAccess.get_md5(path)
+	if disk_hash == metadata.get('disk_hash', ''):
+		return
+	var data := ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE) as CelestDialogueData
+	if data == null:
+		return
+	if idx == cur_idx:
+		_unwatch_resources()
+	metadata['data'] = data
+	metadata['graph'].set_block_signals(true)
+	metadata['variables'].set_block_signals(true)
+	var detached_graph: bool = metadata['graph'].get_parent() == null
+	var detached_variables: bool = metadata['variables'].get_parent() == null
+	if detached_graph:
+		add_child(metadata['graph'])
+	if detached_variables:
+		add_child(metadata['variables'])
+	metadata['graph'].load_data(data)
+	metadata['variables'].load_data(data.variables)
+	if detached_graph:
+		remove_child(metadata['graph'])
+	if detached_variables:
+		remove_child(metadata['variables'])
+	metadata['graph'].set_block_signals(false)
+	metadata['variables'].set_block_signals(false)
+	metadata['disk_hash'] = disk_hash
+	set_item_metadata(idx, metadata)
+	if idx == cur_idx:
+		_refresh_dialogue_properties(false)
+		file_switched.emit()
+	set_modified(idx, false)
+
+
 func create_entry(file_name: String, path: String, data: CelestDialogueData) -> void:
 	var new_idx: int = item_count
 	
@@ -70,7 +122,8 @@ func create_entry(file_name: String, path: String, data: CelestDialogueData) -> 
 			'data': data,
 			'variables': null,
 			'graph': null,
-			'modified': false
+			'modified': false,
+			'disk_hash': FileAccess.get_md5(path)
 			}
 		
 		# create graph node for this file
@@ -149,6 +202,8 @@ func open_file(path: String) -> void:
 
 func save_file(idx := cur_idx) -> void:
 	if idx < 0: return
+	_reload_external_file(idx)
+	_check_nest_targets(idx, "", true)
 	if idx == cur_idx:
 		editor._validate_graph(false)
 	
@@ -163,6 +218,7 @@ func save_file(idx := cur_idx) -> void:
 	
 	# save to file
 	ResourceSaver.save(data, metadata['path'])
+	metadata['disk_hash'] = FileAccess.get_md5(metadata['path'])
 	set_item_metadata(idx, metadata)
 	
 	# toggle modified flag
@@ -173,11 +229,16 @@ func save_file(idx := cur_idx) -> void:
 
 
 func save_as(path: String) -> void:
+	if cur_idx < 0:
+		return
+	_check_nest_targets(cur_idx, path, true)
+	editor._validate_graph(false)
 	var file_name: String = path.split('/')[-1]
 	var metadata := get_item_metadata(cur_idx)
 	
 	var data: CelestDialogueData = metadata['graph'].get_data()
 	data.characters = metadata['data'].characters.duplicate()
+	data.character_variables = metadata['data'].character_variables.duplicate()
 	data.registered_signals = metadata['data'].registered_signals.duplicate()
 	data.variables = metadata['variables'].get_data()
 	# save dialogue data to file
@@ -189,9 +250,10 @@ func save_as(path: String) -> void:
 		print('File saved as: ', path)
 
 
-func save_all() -> void:
+func save_all(only_modified := false) -> void:
 	for idx in range(item_count):
-		save_file(idx)
+		if not only_modified or get_item_metadata(idx)["modified"]:
+			save_file(idx)
 
 
 func close_file(idx := cur_idx) -> void:
@@ -329,6 +391,10 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 	for definition in data.registered_signals:
 		if definition and not resources.has(definition):
 			resources.append(definition)
+		if definition:
+			for parameter in definition.parameters:
+				if parameter and not resources.has(parameter):
+					resources.append(parameter)
 	for resource in resources:
 		if resource is CelestDialogueSignal:
 			resource.changed.connect(_on_signal_definition_changed.bind(resource))
@@ -336,6 +402,7 @@ func _refresh_dialogue_properties(mark_modified := true) -> void:
 		else:
 			resource.changed.connect(_on_dialogue_resource_changed)
 	_watched_resources = resources
+	metadata['graph']._on_character_variables_updated(data.character_variables)
 	metadata['graph']._on_characters_updated(data.characters)
 	metadata['graph']._on_signals_updated(data.registered_signals)
 	if mark_modified:
@@ -525,3 +592,49 @@ func _on_confirm_dialog_action(action: String) -> void:
 
 func _on_confirm_dialog_canceled() -> void:
 	deletion_queue.clear()
+
+
+func _check_nest_targets(idx: int, save_path := '', report := false) -> Array[Dictionary]:
+	var issues: Array[Dictionary] = []
+	if idx < 0 or idx >= item_count:
+		return issues
+	var metadata: Dictionary = get_item_metadata(idx)
+	var source_graph: GraphEdit = metadata['graph']
+	var source_path: String = save_path if not save_path.is_empty() else metadata['path']
+	var local_data: CelestDialogueData = source_graph.get_data()
+	var targets := {}
+	for node in source_graph.get_children():
+		if not node is GraphNode or not String(node.name).begins_with('6_'):
+			continue
+		var fields: Dictionary = node._to_dict(source_graph)
+		var target_path := String(fields.get('file_path', '')).strip_edges()
+		var target_id := String(fields.get('start_id', ''))
+		var description := 'This dialogue' if target_path.is_empty() else target_path
+		var target: CelestDialogueData
+		var message := ''
+		if target_path.is_empty() or target_path == source_path:
+			target = local_data
+		elif targets.has(target_path):
+			target = targets[target_path]
+		else:
+			for other_idx in item_count:
+				var other: Dictionary = get_item_metadata(other_idx)
+				if other['path'] == target_path:
+					target = other['graph'].get_data()
+					break
+			if target == null and ResourceLoader.exists(target_path):
+				target = ResourceLoader.load(target_path, '', ResourceLoader.CACHE_MODE_IGNORE) as CelestDialogueData
+			targets[target_path] = target
+		if target_id.strip_edges().is_empty():
+			message = 'Nest: Start ID is empty (%s)' % description
+		elif target == null:
+			message = 'Nest: dialogue cannot be loaded (%s), Start ID "%s"' % [description, target_id]
+		elif not target.starts.has(target_id):
+			message = 'Nest: Start ID "%s" does not exist in %s' % [target_id, description]
+		elif not target.nodes.has(target.starts[target_id]):
+			message = 'Nest: Start ID "%s" points to a missing node in %s' % [target_id, description]
+		if not message.is_empty():
+			issues.append({'node': String(node.name), 'message': message})
+			if report:
+				push_warning('%s | %s | %s' % [source_path, node.name, message])
+	return issues

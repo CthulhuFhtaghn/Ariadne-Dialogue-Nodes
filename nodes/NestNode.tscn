@@ -21,12 +21,14 @@ size_flags_vertical = 3
 
 [node name="FileLabel" type="Label" parent="Body"]
 layout_mode = 2
-text = "DialogueData"
+text = "Dialogue file (optional)"
 
 [node name="BoxContainer" type="BoxContainer" parent="Body"]
 layout_mode = 2
 
 [node name="FilePath" type="LineEdit" parent="Body/BoxContainer"]
+placeholder_text = "This dialogue"
+tooltip_text = "Path to a dialogue .tres file. Leave empty to use this dialogue. Enter the start identifier in Start ID below."
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -36,9 +38,11 @@ icon = ExtResource("1_qkdnt")
 
 [node name="IDLabel" type="Label" parent="Body"]
 layout_mode = 2
-text = "ID"
+text = "Start ID"
 
 [node name="ID" type="LineEdit" parent="Body"]
+placeholder_text = "Start ID"
+tooltip_text = "Identifier from a Start node in the selected dialogue."
 layout_mode = 2
 
 [node name="OpenDialog" type="EditorFileDialog" parent="."]

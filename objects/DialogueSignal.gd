@@ -8,7 +8,13 @@ extends Resource
 		identifier = value
 		emit_changed()
 
-## Type of the value emitted with this signal.
+## Named parameters emitted together as a dictionary. Leave empty for a single value.
+@export var parameters: Array[CelestDialogueSignalParameter] = []:
+	set(value):
+		parameters = value
+		emit_changed()
+
+## Type of the value emitted when Parameters is empty.
 @export_enum('None:0', 'Boolean:1', 'Integer:2', 'Float:3', 'String:4') var value_type: int = TYPE_NIL:
 	set(value):
 		value_type = value

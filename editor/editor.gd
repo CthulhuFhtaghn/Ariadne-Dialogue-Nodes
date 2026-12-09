@@ -72,8 +72,7 @@ func _start_tree(start_name: String) -> void:
 	tools_tabs.current_tab = 2
 	
 	var start_node := graph.get_node(NodePath(start_name))
-	var data := CelestDialogueData.new()
-	data = start_node.tree_to_data(graph, data)
+	var data: CelestDialogueData = graph.get_data()
 	var current: Dictionary = files.get_current_metadata()
 	data.characters = current['data'].characters.duplicate()
 	data.registered_signals = current['data'].registered_signals.duplicate()
@@ -301,6 +300,9 @@ func _validate_graph(show_results := true) -> int:
 		if not node is GraphNode or not node.has_method('_to_dict'): continue
 		var id := int(String(node.name).split('_')[0])
 		var info: Dictionary = node._to_dict(graph)
+		if node.has_method("get_validation_issues"):
+			for issue in node.get_validation_issues():
+				_add_result(problem_results, issue, node.name)
 		if id == 0:
 			var start_id: String = info.get('start_id', '')
 			if start_id.strip_edges().is_empty():
@@ -316,12 +318,23 @@ func _validate_graph(show_results := true) -> int:
 			for index in node.options.size() - 1:
 				if node.options[index].text.strip_edges().is_empty():
 					_add_result(problem_results, 'Answer is empty', node.name)
+		if id == 11:
+			var eligible := false
+			for output in info.outputs:
+				if output.link != 'END' and output.weight > 0.0:
+					eligible = true
+			if not eligible:
+				_add_result(problem_results, 'Random has no connected output with positive weight', node.name)
 		for port in node.get_output_port_count():
+			if id == 11 and port == node.get_output_port_count() - 1:
+				continue
 			if graph.get_connections(node.name, port).is_empty():
 				_add_result(problem_results, '%s: output %d is unconnected (ends here)' % [node.title, port + 1], node.name)
 	for connection in graph.get_connection_list():
 		if not graph.has_node(NodePath(connection.from_node)) or not graph.has_node(NodePath(connection.to_node)):
 			_add_result(problem_results, 'Connection points to a missing node', str(connection.from_node))
+	for issue in files._check_nest_targets(files.cur_idx):
+		_add_result(problem_results, issue.message, issue.node)
 	var count := problem_results.item_count
 	if count == 0: _add_result(problem_results, 'No problems found')
 	if show_results or count > 0:

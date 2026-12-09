@@ -34,7 +34,9 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 	for option in options.duplicate():
 		remove_option(option)
 		option.queue_free()
-	for idx in dict.get('options', {}):
+	var port_indices: Array = dict.get('options', {}).keys()
+	port_indices.sort()
+	for idx in port_indices:
 		var item := OptionScene.instantiate()
 		add_option(item)
 		item.set_text(dict.options[idx].text)

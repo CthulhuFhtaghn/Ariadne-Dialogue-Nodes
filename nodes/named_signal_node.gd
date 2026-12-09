@@ -14,6 +14,9 @@ var signal_id := ''
 var value: Variant = null
 var legacy := false
 var _updating := false
+var _parameter_schema := ''
+var _parameter_fields: Dictionary = {}
+var _parameter_box: VBoxContainer
 
 func _ready() -> void:
 	_refresh_controls()
@@ -57,17 +60,21 @@ func _refresh_controls() -> void:
 		selector.set_item_metadata(selected, signal_id)
 	selector.select(selected)
 	var definition := _definition()
-	var type: int = definition.value_type if definition else TYPE_NIL
+	var multiple := definition != null and not definition.parameters.is_empty()
+	var type: int = definition.value_type if definition and not multiple else TYPE_NIL
 	boolean_value.visible = type == TYPE_BOOL
 	number_value.visible = type == TYPE_INT or type == TYPE_FLOAT
 	string_value.visible = type == TYPE_STRING
-	if definition and typeof(value) != type:
+	if definition and not multiple and typeof(value) != type:
 		value = _default_value(type)
 	boolean_value.button_pressed = bool(value) if type == TYPE_BOOL else false
 	number_value.step = 1.0 if type == TYPE_INT else 0.01
 	if type == TYPE_INT or type == TYPE_FLOAT:
 		number_value.value = float(value)
-	string_value.text = str(value) if type == TYPE_STRING else ''
+	var text := str(value) if type == TYPE_STRING else ''
+	if string_value.text != text:
+		string_value.text = text
+	_refresh_parameters(definition if multiple else null)
 	_updating = false
 	reset_size()
 
@@ -76,7 +83,14 @@ func _to_dict(graph: GraphEdit) -> Dictionary:
 	var link: String = connections[0].to_node if not connections.is_empty() else 'END'
 	if legacy:
 		return {'signalValue': value, 'link': link}
-	return {'signal_name': signal_id, 'value': value, 'link': link}
+	var payload: Variant = value
+	var definition := _definition()
+	if definition and not definition.parameters.is_empty():
+		payload = {}
+		for parameter in definition.parameters:
+			if parameter and not parameter.name.is_empty():
+				payload[parameter.name] = value.get(parameter.name, _default_value(parameter.value_type))
+	return {'signal_name': signal_id, 'value': payload, 'link': link}
 
 func _from_dict(dict: Dictionary) -> Array[String]:
 	legacy = dict.has('signalValue')
@@ -87,7 +101,7 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 
 func _set_state(new_id: String, new_value: Variant, is_legacy: bool) -> void:
 	signal_id = new_id
-	value = new_value
+	value = new_value.duplicate(true) if new_value is Dictionary else new_value
 	legacy = is_legacy
 	_refresh_controls()
 
@@ -128,3 +142,72 @@ func _on_string_changed(new_value: String) -> void:
 
 func _on_modified() -> void:
 	modified.emit()
+
+
+func _refresh_parameters(definition: CelestDialogueSignal) -> void:
+	var schema: Array = []
+	if definition:
+		for parameter in definition.parameters:
+			if parameter and not parameter.name.is_empty():
+				schema.append([parameter.name, parameter.value_type])
+	var signature := var_to_str(schema)
+	if _parameter_box == null:
+		_parameter_box = VBoxContainer.new()
+		$Body.add_child(_parameter_box)
+	if signature != _parameter_schema:
+		_parameter_schema = signature
+		_parameter_fields.clear()
+		for child in _parameter_box.get_children():
+			_parameter_box.remove_child(child)
+			child.queue_free()
+		for entry in schema:
+			var row := HBoxContainer.new()
+			var label := Label.new()
+			label.text = entry[0]
+			row.add_child(label)
+			var field: Control
+			match int(entry[1]):
+				TYPE_BOOL:
+					var toggle := CheckBox.new()
+					toggle.toggled.connect(_on_parameter_changed.bind(entry[0], TYPE_BOOL))
+					field = toggle
+				TYPE_INT, TYPE_FLOAT:
+					var number := SpinBox.new()
+					number.allow_greater = true
+					number.allow_lesser = true
+					number.step = 1.0 if int(entry[1]) == TYPE_INT else 0.01
+					number.value_changed.connect(_on_parameter_changed.bind(entry[0], int(entry[1])))
+					field = number
+				_:
+					var text := LineEdit.new()
+					text.text_changed.connect(_on_parameter_changed.bind(entry[0], TYPE_STRING))
+					field = text
+			field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(field)
+			_parameter_box.add_child(row)
+			_parameter_fields[entry[0]] = field
+	_parameter_box.visible = not schema.is_empty()
+	if not definition:
+		return
+	var values: Dictionary = value.duplicate(true) if value is Dictionary else {}
+	for index in schema.size():
+		var entry: Array = schema[index]
+		var key: String = entry[0]
+		var type: int = entry[1]
+		if not values.has(key) or typeof(values[key]) != type:
+			values[key] = value if index == 0 and typeof(value) == type else _default_value(type)
+		var field: Control = _parameter_fields[key]
+		if field is CheckBox:
+			field.set_pressed_no_signal(values[key])
+		elif field is SpinBox:
+			field.set_value_no_signal(float(values[key]))
+		elif field is LineEdit and field.text != str(values[key]):
+			field.text = str(values[key])
+	value = values
+
+func _on_parameter_changed(new_value: Variant, parameter_name: String, type: int) -> void:
+	if _updating:
+		return
+	var values: Dictionary = value.duplicate(true) if value is Dictionary else {}
+	values[parameter_name] = int(new_value) if type == TYPE_INT else new_value
+	_commit(signal_id, values)

@@ -36,6 +36,7 @@ text = "ID"
 [node name="ID" type="LineEdit" parent="HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
+expand_to_text_length = true
 tooltip_text = "Required field.
 The ID is used to identify each tree in a dialogue tree."
 

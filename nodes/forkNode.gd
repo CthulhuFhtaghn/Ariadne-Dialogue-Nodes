@@ -60,7 +60,9 @@ func _from_dict(dict: Dictionary) -> Array[String]:
 	
 	fork_title.text = dict['fork_title']
 	
-	for idx in dict['forks']:
+	var port_indices: Array = dict.get('forks', {}).keys()
+	port_indices.sort()
+	for idx in port_indices:
 		var new_item := ForkItemScene.instantiate()
 		add_item(new_item, idx + 1)
 		new_item.set_condition(dict['forks'][idx]['condition'])

@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/celest_dialogue_nodes/nodes/DialogueNode.tscn" id="1"]
+[ext_resource type="Script" path="res://addons/celest_dialogue_nodes/nodes/setCharacterVariable.gd" id="2"]
+
+[node name="SetCharacterVariable" instance=ExtResource("1")]
+title = "Set Character Variable"
+custom_minimum_size = Vector2(300, 0)
+script = ExtResource("2")
+slot/0/left_enabled = false
+slot/0/right_enabled = false
+
+[node name="Variable" type="VBoxContainer" parent="." index="0"]
+
+[node name="Label" type="Label" parent="Variable"]
+text = "Character variable"
+
+[node name="Selector" type="OptionButton" parent="Variable"]
+
+[node name="PortBalance" type="Control" parent="." index="2"]
+mouse_filter = 2

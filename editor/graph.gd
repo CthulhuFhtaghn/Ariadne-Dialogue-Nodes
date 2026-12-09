@@ -17,7 +17,12 @@ signal run_requested(start_node_idx: int)
 	preload('res://addons/celest_dialogue_nodes/nodes/ForkNode.tscn'),
 	preload('res://addons/celest_dialogue_nodes/nodes/GraphFrame.tscn'),
 	preload('res://addons/celest_dialogue_nodes/nodes/SignalNode.tscn'), # Legacy node ID 9.
-	preload('res://addons/celest_dialogue_nodes/nodes/ResponseNode.tscn')
+	preload('res://addons/celest_dialogue_nodes/nodes/ResponseNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/RandomNode.tscn'),
+	preload('res://addons/celest_dialogue_nodes/nodes/SetCharacterVariable.tscn'),
+	load('res://scenes/dialogue/get_character_data.tscn'),
+	load('res://scenes/dialogue/activate_kink.tscn'),
+	load('res://scenes/dialogue/party_action.tscn')
 ]
 @export var detach_icon: Texture2D = preload('res://addons/celest_dialogue_nodes/icons/ExternalLink.svg')
 
@@ -25,6 +30,14 @@ signal run_requested(start_node_idx: int)
 @onready var connection_preview := $ConnectionPreview
 
 const _duplicate_offset := Vector2(20, 20)
+enum EditCommand { COPY = 100, CUT, PASTE, DUPLICATE, DELETE, SELECT_ALL }
+# Graph fragments have their own clipboard shared by all open dialogue files.
+# Text controls continue to use the OS clipboard independently.
+static var _clipboard_data: Dictionary = {}
+static var _clipboard_revision := 0
+var _last_paste_revision := -1
+var _paste_count := 0
+var _context_selection: Array = []
 const DIALOGUE_NODE_TYPE := 1
 const ADD_PORT_ICON := preload('res://addons/celest_dialogue_nodes/icons/AddConnection.svg')
 var port_icon_timer := 0.0
@@ -42,6 +55,7 @@ var cursor_pos := Vector2.ZERO
 var selected_nodes := []
 var request_node := ''
 var request_port := -1
+var last_character_variables: Array[String] = []
 var last_character_list: Array[CelestCharacter] = []
 var registered_signals: Array[CelestDialogueSignal] = []
 
@@ -49,7 +63,15 @@ var editor_settings: EditorSettings
 var base_color: Color
 
 func _ready() -> void:
+	_ensure_input_routing()
 	init_add_menu(popup_menu)
+	popup_menu.add_separator('Edit selection')
+	popup_menu.add_item('Copy', EditCommand.COPY, KEY_MASK_CTRL | KEY_C)
+	popup_menu.add_item('Cut', EditCommand.CUT, KEY_MASK_CTRL | KEY_X)
+	popup_menu.add_item('Paste', EditCommand.PASTE, KEY_MASK_CTRL | KEY_V)
+	popup_menu.add_item('Duplicate', EditCommand.DUPLICATE, KEY_MASK_CTRL | KEY_D)
+	popup_menu.add_item('Delete', EditCommand.DELETE, KEY_DELETE)
+	popup_menu.add_item('Select All', EditCommand.SELECT_ALL, KEY_MASK_CTRL | KEY_A)
 	
 	if not Engine.is_editor_hint(): return
 	editor_settings = EditorInterface.get_editor_settings()
@@ -61,12 +83,44 @@ func _process(delta: float) -> void:
 	if port_icon_timer < 0.1:
 		return
 	port_icon_timer = 0.0
+	_ensure_input_routing()
 	_refresh_output_icons()
+
+
+func _ensure_input_routing() -> void:
+	focus_mode = Control.FOCUS_ALL
+	if not gui_input.is_connected(_on_graph_gui_input):
+		gui_input.connect(_on_graph_gui_input)
+
+
+func _connect_element_input(node: GraphElement) -> void:
+	var callback := _on_graph_element_gui_input.bind(node)
+	if not node.gui_input.is_connected(callback):
+		node.gui_input.connect(callback)
+
+
+func _on_graph_gui_input(event: InputEvent) -> void:
+	if event is InputEventKey and _handle_edit_shortcut(event):
+		accept_event()
+
+
+func _on_graph_element_gui_input(event: InputEvent, node: GraphElement) -> void:
+	if node.get_parent() != self:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		grab_focus()
+	elif event is InputEventKey:
+		_on_graph_gui_input(event)
+
 
 func _refresh_output_icons() -> void:
 	for node in get_children():
+		if node is GraphElement:
+			_connect_element_input(node)
 		if not node is GraphNode:
 			continue
+		if node.has_method("ensure_spare_output"):
+			node.ensure_spare_output(self)
 		_balance_branch_outputs(node)
 		_center_input_port(node)
 		for port in node.get_output_port_count():
@@ -116,6 +170,9 @@ func _center_input_port(node: GraphNode) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and _handle_edit_shortcut(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion:
 		_update_connection_preview(event.position, event.button_mask != 0)
 	if (not popup_menu.visible) and request_port > -1:
@@ -137,6 +194,10 @@ func _input(event: InputEvent) -> void:
 		pressed_output_port = -1
 		if not get_global_rect().has_point(event.position):
 			return
+		# GraphNode title bars consume the click without focusing GraphEdit.
+		# Focus the canvas before GUI dispatch; text fields clicked inside a node
+		# will then take their own focus and keep normal text shortcuts.
+		grab_focus()
 		for node in get_children():
 			if not node is GraphNode:
 				continue
@@ -305,6 +366,7 @@ func _finish_centering_connected_node(node: GraphElement, initial_position: Vect
 
 func get_data() -> CelestDialogueData:
 	var data := CelestDialogueData.new()
+	data.character_variables = last_character_variables.duplicate()
 	
 	# get start nodes and their trees
 	for start in starts:
@@ -327,6 +389,7 @@ func get_data() -> CelestDialogueData:
 
 
 func load_data(data: CelestDialogueData) -> void:
+	last_character_variables = data.character_variables.duplicate()
 	# clear graph
 	clear_connections()
 	for node in get_children():
@@ -338,23 +401,25 @@ func load_data(data: CelestDialogueData) -> void:
 	request_node = ''
 	request_port = -1
 	
-	# add start nodes and their trees
-	for node_name in data.starts.values():
-		var offset: Vector2 = data.nodes[node_name]['offset']
-		var start_node: GraphNode = add_node(0, node_name, offset)
-		start_node.data_to_tree(self, data)
-		request_node = ''
-		request_port = -1
-	
-	# add strays
-	var helper = NodeScenes[0].instantiate()
-	for node_name in data.strays:
-		if not has_node(NodePath(node_name)):
-			helper.data_to_tree(self, data, node_name)
-	helper.free()
-	request_node = ''
-	request_port = -1
-	
+	# Initialize every node and its dynamic ports before connecting any wires.
+	var outgoing := {}
+	for node_name in data.nodes:
+		var fields: Dictionary = data.nodes[node_name]
+		var type := int(String(node_name).get_slice('_', 0))
+		var element := add_node(type, node_name, fields['offset'])
+		outgoing[node_name] = element._from_dict(fields)
+
+	for node_name in outgoing:
+		var links: Array = outgoing[node_name]
+		for port in links.size():
+			var target: String = links[port]
+			if target == 'END':
+				continue
+			if not data.nodes.has(target):
+				push_warning('Dialogue node %s refers to missing node %s' % [node_name, target])
+				continue
+			connect_node(node_name, port, target, 0)
+
 	update_slots_color()
 	
 	# call after loading hooks for nodes
@@ -405,7 +470,8 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 		0: # start node
 			add_to_starts(new_node.name)
 			new_node.set_ID('START' + new_node.name.split('_')[1])
-		1: # dialogue node
+		1, 12, 13, 14: # nodes with a speaker selector
+			new_node.set_character_variables(last_character_variables)
 			new_node._on_characters_updated(last_character_list)
 		3, 9:
 			new_node.set_registered_signals(registered_signals)
@@ -415,6 +481,7 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 
 func connect_node_signals(node: GraphElement) -> void:
 	var id := int(node.name.split('_')[0])
+	_connect_element_input(node)
 	
 	node.dragged.connect(_on_node_dragged.bind(node))
 	node.modified.connect(_on_modified)
@@ -422,7 +489,7 @@ func connect_node_signals(node: GraphElement) -> void:
 	match id:
 		0: # start node
 			node.run_requested.connect(_on_run_requested.bind(node))
-		1: # dialogue node
+		1, 12, 13, 14: # nodes with a speaker selector
 			characters_updated.connect(node._on_characters_updated)
 			node.disconnection_from_request.connect(_on_disconnection_from_request)
 			node.connection_shift_request.connect(_on_connection_shift_request)
@@ -433,6 +500,9 @@ func connect_node_signals(node: GraphElement) -> void:
 
 func disconnect_node_signals(node: GraphElement) -> void:
 	var id := int(node.name.split('_')[0])
+	var input_callback := _on_graph_element_gui_input.bind(node)
+	if node.gui_input.is_connected(input_callback):
+		node.gui_input.disconnect(input_callback)
 	
 	node.dragged.disconnect(_on_node_dragged.bind(node))
 	node.modified.disconnect(_on_modified)
@@ -440,7 +510,7 @@ func disconnect_node_signals(node: GraphElement) -> void:
 	match id:
 		0: # start node
 			node.run_requested.disconnect(_on_run_requested.bind(node))
-		1: # dialogue node
+		1, 12, 13, 14: # nodes with a speaker selector
 			characters_updated.disconnect(node._on_characters_updated)
 			node.disconnection_from_request.disconnect(_on_disconnection_from_request)
 			node.connection_shift_request.disconnect(_on_connection_shift_request)
@@ -450,14 +520,30 @@ func disconnect_node_signals(node: GraphElement) -> void:
 
 
 func show_add_menu(pos: Vector2) -> void:
+	# A right click on an unselected element targets that element. Preserve a
+	# multi-selection when opening the menu over one of its members.
+	if request_port < 0:
+		var children := get_children()
+		children.reverse()
+		for node in children:
+			if node is GraphElement and Rect2(node.position, node.size * zoom).has_point(pos):
+				if not node.selected:
+					_select_elements([node])
+				break
+	var empty := _selected_elements().is_empty()
+	_context_selection = _selected_elements()
+	for id in [EditCommand.COPY, EditCommand.CUT, EditCommand.DUPLICATE, EditCommand.DELETE]:
+		popup_menu.set_item_disabled(popup_menu.get_item_index(id), empty)
+	popup_menu.set_item_disabled(popup_menu.get_item_index(EditCommand.PASTE), not _has_clipboard_fragment())
 	var pop_pos := pos + global_position + Vector2(get_window().position)
-	popup_menu.popup(Rect2(pop_pos.x, pop_pos.y, popup_menu.size.x, popup_menu.size.y))
 	cursor_pos = (pos + scroll_offset) / zoom
+	popup_menu.popup(Rect2(pop_pos.x, pop_pos.y, popup_menu.size.x, popup_menu.size.y))
 
 
 func deselect_all_nodes() -> void:
-	for node in selected_nodes:
-		node.selected = false
+	for node in get_children():
+		if node is GraphElement:
+			node.selected = false
 	selected_nodes.clear()
 
 
@@ -510,9 +596,11 @@ func detach_node_from_frame(element: StringName, frame: StringName) -> void:
 	
 	var node: GraphElement = get_node(NodePath(element))
 	if not is_instance_valid(node): return
-	var detach_button: Button = node.get_titlebar_hbox().get_node('DetachButton')
-	detach_button.pressed.disconnect(_on_graph_elements_unlinked_to_frame_request)
-	detach_button.queue_free()
+	var detach_button: Button = node.get_titlebar_hbox().get_node_or_null('DetachButton')
+	if detach_button:
+		# Remove immediately so undo can reattach in the same frame.
+		detach_button.get_parent().remove_child(detach_button)
+		detach_button.queue_free()
 
 
 func update_slots_color(nodes: Array = get_children()) -> void:
@@ -539,6 +627,9 @@ func update_slots_color(nodes: Array = get_children()) -> void:
 
 
 func _on_add_menu_pressed(id: int) -> GraphElement:
+	if id >= EditCommand.COPY:
+		_run_edit_command(id, true)
+		return null
 	if not undo_redo:
 		var node := add_node(id)
 		request_node = ''
@@ -555,8 +646,6 @@ func _on_add_menu_pressed(id: int) -> GraphElement:
 	undo_redo.add_do_method(self, 'add_child', new_node)
 	if id == 0:
 		undo_redo.add_do_method(self, 'add_to_starts', new_node.name)
-	elif id == 8:
-		undo_redo.add_do_method(self, 'add_to_frames', new_node.name)
 	undo_redo.add_do_method(self, 'connect_node_signals', new_node)
 	undo_redo.add_do_reference(new_node)
 	undo_redo.add_do_method(self, '_on_modified')
@@ -570,8 +659,6 @@ func _on_add_menu_pressed(id: int) -> GraphElement:
 	undo_redo.add_undo_method(self, 'disconnect_node_signals', new_node)
 	if id == 0:
 		undo_redo.add_undo_method(self, 'remove_from_starts', new_node.name)
-	elif id == 8:
-		undo_redo.add_undo_method(self, 'remove_from_frames', new_node.name)
 	undo_redo.add_undo_method(self, 'remove_child', new_node)
 	undo_redo.add_undo_method(self, 'deselect_all_nodes')
 	undo_redo.commit_action(false)
@@ -611,103 +698,281 @@ func _on_node_dragged(from: Vector2, to: Vector2, node: GraphElement) -> void:
 	undo_redo.commit_action(false)
 
 
-func _on_duplicate_nodes_request() -> void:
-	if selected_nodes.size() == 0: return
-	
-	var nodes_to_duplicate := selected_nodes.duplicate()
-	var duplicated_nodes := []
-	
-	for node in nodes_to_duplicate:
-		var clone_id := int(node.name.split('_')[0])
-		var clone_node: GraphElement = add_node(clone_id)
-		clone_node._from_dict(node._to_dict(self))
-		clone_node.position_offset = node.position_offset + _duplicate_offset
-		if clone_id == 1:
-			clone_node._on_characters_updated(last_character_list)
-		duplicated_nodes.append(clone_node)
-	
-	update_slots_color(duplicated_nodes)
+func _handle_edit_shortcut(event: InputEventKey) -> bool:
+	if not is_visible_in_tree() or not event.pressed or event.echo or popup_menu.visible:
+		return false
+	var focus := get_viewport().gui_get_focus_owner()
+	if not focus or (focus != self and not is_ancestor_of(focus)):
+		return false
+	# Text controls own their clipboard, selection, Delete and undo shortcuts.
+	if focus is LineEdit or focus is TextEdit:
+		return false
+	if event.alt_pressed or event.shift_pressed:
+		return false
+	var key := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	if event.is_command_or_control_pressed():
+		match key:
+			KEY_C: _run_edit_command(EditCommand.COPY)
+			KEY_X: _run_edit_command(EditCommand.CUT)
+			KEY_V: _run_edit_command(EditCommand.PASTE)
+			KEY_D: _run_edit_command(EditCommand.DUPLICATE)
+			KEY_A: _run_edit_command(EditCommand.SELECT_ALL)
+			_: return false
+	elif key == KEY_DELETE:
+		_run_edit_command(EditCommand.DELETE)
+	else:
+		return false
+	return true
+
+
+func _run_edit_command(command: int, from_menu := false) -> void:
+	if from_menu and command in [EditCommand.COPY, EditCommand.CUT, EditCommand.DUPLICATE, EditCommand.DELETE] and not _context_selection.is_empty():
+		_select_elements(_context_selection)
+	match command:
+		EditCommand.COPY: _on_copy_nodes_request()
+		EditCommand.CUT:
+			if _on_copy_nodes_request():
+				_delete_elements(_selected_elements(), 'Cut dialogue fragment')
+		EditCommand.PASTE: _on_paste_nodes_request(from_menu)
+		EditCommand.DUPLICATE: _on_duplicate_nodes_request()
+		EditCommand.DELETE: _on_delete_nodes_request([])
+		EditCommand.SELECT_ALL:
+			var elements := []
+			for node in get_children():
+				if node is GraphElement:
+					elements.append(node)
+			_select_elements(elements)
+	if from_menu:
+		_context_selection.clear()
+		grab_focus()
+
+
+func _selected_elements() -> Array:
+	var result := []
+	for node in get_children():
+		if node is GraphElement and node.selected:
+			result.append(node)
+	return _expand_frames(result)
+
+
+func _expand_frames(result: Array) -> Array:
+	# A selected frame represents its contents, including nested frames.
+	var index := 0
+	while index < result.size():
+		var node: GraphElement = result[index]
+		if node is GraphFrame:
+			for child_name in node.attached_nodes:
+				var child := get_node_or_null(NodePath(child_name)) as GraphElement
+				if child and not result.has(child):
+					result.append(child)
+		index += 1
+	return result
+
+
+func _select_elements(elements: Array) -> void:
+	deselect_all_nodes()
+	for node in elements:
+		if is_instance_valid(node) and node.get_parent() == self:
+			node.selected = true
+			_on_node_selected(node)
+
+
+func _selection_data() -> Dictionary:
+	var elements := _selected_elements()
+	if elements.is_empty():
+		return {}
+	var data := {'nodes': {}, 'connections': [], 'origin': elements[0].position_offset}
+	for node in elements:
+		data.origin = data.origin.min(node.position_offset)
+		data.nodes[String(node.name)] = {
+			'type': int(String(node.name).split('_')[0]),
+			'offset': node.position_offset,
+			'size': node.size,
+			'data': node._to_dict(self).duplicate(true),
+		}
+	for connection in get_connection_list():
+		if data.nodes.has(String(connection.from_node)) and data.nodes.has(String(connection.to_node)):
+			data.connections.append(connection.duplicate())
+	return data
+
+
+func _on_copy_nodes_request() -> bool:
+	var data := _selection_data()
+	if data.is_empty():
+		print('Celest Dialogue: nothing copied; select one or more nodes.')
+		return false
+	_clipboard_data = data
+	_clipboard_revision += 1
+	_paste_count = 0
+	print('Celest Dialogue: copied %d node(s), %d internal connection(s).' % [data.nodes.size(), data.connections.size()])
+	return true
+
+
+func _has_clipboard_fragment() -> bool:
+	return not _clipboard_data.is_empty()
+
+
+func _on_paste_nodes_request(from_menu := false) -> void:
+	if not _has_clipboard_fragment():
+		print('Celest Dialogue: nothing to paste; copy dialogue nodes first.')
+		return
+	if _last_paste_revision != _clipboard_revision:
+		_last_paste_revision = _clipboard_revision
+		_paste_count = 0
+	var local_mouse := get_local_mouse_position()
+	var target := (local_mouse + scroll_offset) / zoom
+	if from_menu:
+		target = cursor_pos
+	elif not Rect2(Vector2.ZERO, size).has_point(local_mouse):
+		target = (size * 0.5 + scroll_offset) / zoom
+	if snapping_enabled:
+		target = target.snapped(Vector2.ONE * snapping_distance)
+	_paste_data(_clipboard_data, target + _duplicate_offset * _paste_count, 'Paste dialogue fragment')
+	_paste_count += 1
+	print('Celest Dialogue: pasted %d node(s), %d internal connection(s).' % [_clipboard_data.nodes.size(), _clipboard_data.connections.size()])
+
+
+func _unique_start_id(base: String, current: GraphElement) -> String:
+	var used := []
+	for node_name in starts:
+		var node := get_node_or_null(NodePath(node_name))
+		if node and node != current:
+			used.append(node.start_id)
+	var candidate := base if not base.is_empty() else 'START'
+	var suffix := 2
+	while used.has(candidate):
+		candidate = '%s_%d' % [base if not base.is_empty() else 'START', suffix]
+		suffix += 1
+	return candidate
+
+
+func _paste_data(data: Dictionary, target: Vector2, action_name: String) -> void:
+	if data.is_empty():
+		return
+	var previous_selection := _selected_elements()
+	var clones := []
+	var names := {}
+	request_node = ''
+	request_port = -1
+	_clear_connection_preview()
+	for old_name in data.nodes:
+		var entry: Dictionary = data.nodes[old_name]
+		var node := add_node(entry.type, '', entry.offset - data.origin + target)
+		var properties: Dictionary = entry.data.duplicate(true)
+		# Attach only to copied frames after every new name is known.
+		if node is GraphFrame:
+			properties.attached_nodes = [] as Array[StringName]
+		node._from_dict(properties)
+		node.size = entry.size
+		if entry.type == 0:
+			node.set_ID(_unique_start_id(node.start_id, node))
+		names[old_name] = node
+		clones.append(node)
+	for connection in data.connections:
+		connect_node(names[String(connection.from_node)].name, connection.from_port, names[String(connection.to_node)].name, connection.to_port)
+	for old_name in data.nodes:
+		var node: GraphElement = names[old_name]
+		if node is GraphFrame:
+			for child_name in data.nodes[old_name].data.attached_nodes:
+				if names.has(String(child_name)):
+					attach_node_to_frame(names[String(child_name)].name, node.name)
+	_select_elements(clones)
+	update_slots_color(clones)
 	_on_modified()
-	
-	if not undo_redo:
-		return
-	
-	# create undo_redo history
-	undo_redo.create_action('Duplicate node(s)')
-	selected_nodes = nodes_to_duplicate
+	if undo_redo:
+		var fragment := _capture_fragment(clones)
+		undo_redo.create_action(action_name, UndoRedo.MERGE_DISABLE, self)
+		undo_redo.add_do_method(self, '_restore_fragment', fragment, clones)
+		undo_redo.add_undo_method(self, '_remove_fragment', fragment, previous_selection)
+		for node in clones:
+			undo_redo.add_do_reference(node)
+		undo_redo.commit_action(false)
+
+
+func _on_duplicate_nodes_request() -> void:
+	var data := _selection_data()
+	if not data.is_empty():
+		_paste_data(data, data.origin + _duplicate_offset, 'Duplicate dialogue fragment')
+
+
+# Capture external wires and frame memberships too: deleting a fragment must
+# restore its boundary connections in one undo step.
+func _capture_fragment(elements: Array) -> Dictionary:
+	var fragment := {'nodes': elements.duplicate(), 'connections': [], 'attachments': [], 'frames': {}}
+	var names := []
+	for node in elements:
+		names.append(node.name)
+	for connection in get_connection_list():
+		if names.has(connection.from_node) or names.has(connection.to_node):
+			fragment.connections.append(connection.duplicate())
+	for frame in get_children():
+		if not frame is GraphFrame:
+			continue
+		for child_name in frame.attached_nodes:
+			if names.has(frame.name) or names.has(child_name):
+				fragment.attachments.append({'element': child_name, 'frame': frame.name})
+				fragment.frames[frame.name] = {'offset': frame.position_offset, 'size': frame.size}
+	return fragment
+
+
+func _remove_fragment(fragment: Dictionary, selection: Array) -> void:
+	_clear_connection_preview()
 	deselect_all_nodes()
-	for node in duplicated_nodes:
-		var id := int(node.name.split('_')[0])
-		node.selected = true
-		_on_node_selected(node)
-		undo_redo.add_do_method(self, 'add_child', node)
-		if id == 0:
-			undo_redo.add_do_method(self, 'add_to_starts', node.name)
-		undo_redo.add_do_method(self, 'connect_node_signals', node)
-		undo_redo.add_do_reference(node)
-		undo_redo.add_do_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, 'disconnect_node_signals', node)
-		if id == 0:
-			undo_redo.add_undo_method(self, 'remove_from_starts', node.name)
-		undo_redo.add_undo_method(self, 'remove_child', node)
-		undo_redo.add_undo_method(self, 'deselect_all_nodes')
-	
-	undo_redo.commit_action(false)
+	for attachment in fragment.attachments:
+		detach_node_from_frame(attachment.element, attachment.frame)
+	for connection in fragment.connections:
+		disconnect_node(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
+	for node in fragment.nodes:
+		disconnect_node_signals(node)
+		remove_from_starts(node.name)
+		remove_child(node)
+	_select_elements(selection)
+	_on_modified()
 
 
-func _on_delete_nodes_request(_nodes) -> void:
-	if not undo_redo:
-		for node in selected_nodes:
-			remove_child(node)
+func _restore_fragment(fragment: Dictionary, selection: Array) -> void:
+	for node in fragment.nodes:
+		add_child(node)
+		connect_node_signals(node)
+		if int(String(node.name).split('_')[0]) == 0:
+			add_to_starts(node.name)
+	for connection in fragment.connections:
+		connect_node(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
+	for attachment in fragment.attachments:
+		attach_node_to_frame(attachment.element, attachment.frame)
+	for frame_name in fragment.frames:
+		var frame: GraphFrame = get_node(NodePath(frame_name))
+		frame.position_offset = fragment.frames[frame_name].offset
+		frame.size = fragment.frames[frame_name].size
+	update_slots_color(fragment.nodes)
+	_select_elements(selection)
+	_on_modified()
+
+
+func _delete_elements(elements: Array, action_name := 'Delete dialogue fragment') -> void:
+	if elements.is_empty():
+		return
+	var fragment := _capture_fragment(elements)
+	if undo_redo:
+		undo_redo.create_action(action_name, UndoRedo.MERGE_DISABLE, self)
+		undo_redo.add_do_method(self, '_remove_fragment', fragment, [])
+		undo_redo.add_undo_method(self, '_restore_fragment', fragment, elements)
+		for node in elements:
+			undo_redo.add_undo_reference(node)
+		undo_redo.commit_action()
+	else:
+		_remove_fragment(fragment, [])
+		for node in elements:
 			node.queue_free()
-			for connection in get_connection_list():
-				if connection['from_node'] == node.name or connection['to_node'] == node.name:
-					disconnect_node(connection['from_node'], connection['from_port'], connection['to_node'], connection['to_port'])
-		deselect_all_nodes()
-		return
-	
-	# detach nodes from frames (if any)
-	for node: GraphElement in selected_nodes:
-		var titlebar: HBoxContainer = node.get_titlebar_hbox()
-		if not titlebar.has_node('DetachButton'): continue
-		var detach_button: Button = titlebar.get_node('DetachButton')
-		if is_instance_valid(detach_button):
-			detach_button.pressed.emit()
-	
-	# delete nodes
-	undo_redo.create_action('Delete node(s)')
-	for node: GraphElement in selected_nodes:
-		var id := int(node.name.split('_')[0])
-		var connections := []
-		
-		for connection in get_connection_list():
-			if connection['from_node'] == node.name or connection['to_node'] == node.name:
-				connections.append(connection)
-		
-		for conn in connections:
-			undo_redo.add_do_method(self, 'disconnect_node', conn['from_node'], conn['from_port'], conn['to_node'], conn['to_port'])
-		undo_redo.add_do_method(self, 'disconnect_node_signals', node)
-		if id == 0:
-			undo_redo.add_do_method(self, 'remove_from_starts', node.name)
-		elif id == 8:
-			for element in node.attached_nodes:
-				undo_redo.add_do_method(self, 'detach_node_from_frame', element, node.name)
-		undo_redo.add_do_method(self, 'remove_child', node)
-		undo_redo.add_do_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, '_on_modified')
-		undo_redo.add_undo_method(self, 'add_child', node)
-		if id == 0:
-			undo_redo.add_undo_method(self, 'add_to_starts', node.name)
-		elif id == 8:
-			for element in node.attached_nodes:
-				undo_redo.add_undo_method(self, 'attach_node_to_frame', element, node.name)
-		undo_redo.add_undo_method(self, 'connect_node_signals', node)
-		for conn in connections:
-			undo_redo.add_undo_method(self, 'connect_node', conn['from_node'], conn['from_port'], conn['to_node'], conn['to_port'])
-		undo_redo.add_undo_reference(node)
-	undo_redo.commit_action()
-	deselect_all_nodes()
+
+
+func _on_delete_nodes_request(nodes: Array) -> void:
+	var elements := []
+	for node_name in nodes:
+		var node := get_node_or_null(NodePath(node_name)) as GraphElement
+		if node:
+			elements.append(node)
+	_delete_elements(_expand_frames(elements) if not elements.is_empty() else _selected_elements())
 
 
 func _on_connection_to_empty(from_node: String, from_port: int, release_position :Vector2) -> void:
@@ -804,6 +1069,9 @@ func _on_run_requested(node: GraphElement) -> void:
 
 
 func _on_modified() -> void:
+	for node in get_children():
+		if node.has_method("ensure_spare_output"):
+			node.ensure_spare_output(self)
 	modified.emit()
 
 
@@ -833,3 +1101,9 @@ func _on_graph_elements_unlinked_to_frame_request(element: StringName, frame: St
 	undo_redo.add_undo_method(self, '_on_modified')
 	undo_redo.add_undo_method(self, 'attach_node_to_frame', element, frame)
 	undo_redo.commit_action()
+
+func _on_character_variables_updated(names: Array[String]) -> void:
+	last_character_variables = names.duplicate()
+	for node in get_children():
+		if node.has_method('set_character_variables'):
+			node.set_character_variables(last_character_variables)

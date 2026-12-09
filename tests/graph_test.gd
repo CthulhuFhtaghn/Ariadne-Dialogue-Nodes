@@ -12,7 +12,7 @@ func test():
  var data = g.get_data()
  g.load_data(data)
  assert(g.get_connection_list().size() == 1)
- assert(g.get_node("1_1").options.is_empty())
+ assert(not g.get_data().nodes["1_1"].has("options"))
  print("CELEST SAVE TEST PASSED")
  g.queue_free()
  quit()

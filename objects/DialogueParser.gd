@@ -36,6 +36,7 @@ signal trace_event(node_name: String, description: String, dialogue_data: Celest
 
 ## Contains the variable data from the [param CelestDialogueData] parsed in an easy to access dictionary.[br]
 ## Example: [code]{ "COINS": 10, "NAME": "Obama", "ALIVE": true }[/code]
+var character_variables: Dictionary = {}
 var variables: Dictionary
 ## Contains all the [param CelestCharacter] resources loaded from the path in the [member data].
 var characters: Array[CelestCharacter]
@@ -66,6 +67,7 @@ func set_data(new_data: CelestDialogueData) -> void:
 	_characters.clear()
 	_nest_links.clear()
 	variables.clear()
+	character_variables.clear()
 	characters.clear()
 	_last_speaker = ''
 	_last_dialogue = ''
@@ -140,7 +142,12 @@ func _proceed(node_name: String) -> void:
 		_process_fork,
 		func(): pass, # graph frame
 		_process_named_signal,
-		_process_response
+		_process_response,
+		_process_random,
+		_process_set_character_variable,
+		func(fields): load('res://other/dialogue/get_character_data.gd').process(self, fields),
+		func(fields): load('res://other/dialogue/activate_kink.gd').process(self, fields),
+		func(fields): load('res://other/dialogue/party_action.gd').process(self, fields)
 	]
 	
 	var id := int(node_name.split('_')[0])
@@ -156,39 +163,25 @@ func _process_start(dict: Dictionary) -> void:
 
 # Processes the dialogue node data (dict).
 func _process_dialogue(dict: Dictionary) -> void:
-	var speaker = ''
-	
-	if dict.speaker is CelestCharacter or dict.speaker is String:
-		speaker = dict.speaker
-	elif dict.speaker is int and characters.size() > 0 and dict.speaker < characters.size():
-		speaker = characters[dict.speaker]
-	
+	var speaker = _resolve_speaker(dict.speaker)
+
 	var dialogue_text = _parse_variables(dict.dialogue)
 	dialogue_text = tr(dialogue_text)
 	_last_speaker = speaker
 	_last_dialogue = dialogue_text
-	# A directly connected response belongs to this line, so show its choices
-	# as soon as the line is displayed, without an extra continue click.
-	if dict.options.size() == 1:
-		var continuation: Dictionary = dict.options.values()[0]
-		var next_name: String = continuation.get('link', 'END')
-		if continuation.get('text', '') == '' and next_name.begins_with('10_') and data.nodes.has(next_name):
-			_current_node = next_name
-			node_visited.emit(next_name, data)
-			_process_response(data.nodes[next_name])
-			return
-	
-	var option_texts: Array[String] = []
-	_option_links.clear()
-	for option in dict.options.values():
-		if option.condition.is_empty() or _check_condition(option.condition) or skip_options_condition_checks:
-			option_texts.append(_parse_variables(option.text))
-			_option_links.append(option.link)
-	if option_texts.size() == 0:
-		option_texts.append('')
-		_option_links.append('END')
-	
-	dialogue_processed.emit(speaker, dialogue_text, option_texts)
+	if dict.has('options'):
+		push_error('Dialogue nodes use link; place answers in a separate Response node.')
+		stop()
+		return
+	var next_name := str(dict.get('link', 'END'))
+	# A directly connected Response displays its answers together with this line.
+	if next_name.begins_with('10_') and data.nodes.has(next_name):
+		_current_node = next_name
+		node_visited.emit(next_name, data)
+		_process_response(data.nodes[next_name])
+		return
+	_option_links.assign([next_name])
+	dialogue_processed.emit(speaker, dialogue_text, [''] as Array[String])
 
 
 func _process_response(dict: Dictionary) -> void:
@@ -286,7 +279,7 @@ func _process_fork(dict : Dictionary) -> void:
 		if _check_condition(forks[i].condition):
 			result = forks[i].link
 			break
-	trace_event.emit(_current_node, 'Fork → %s' % str(result), data)
+	trace_event.emit(_current_node, 'Fork РІвЂ вЂ™ %s' % str(result), data)
 	_proceed(result)
 
 
@@ -346,14 +339,20 @@ func _check_condition(conditions: Array) -> bool:
 
 # Processes the nest node data (dict).
 func _process_nest(dict: Dictionary) -> void:
-	if not dict.file_path.ends_with('.tres'):
-		printerr('Invalid file: ', dict.file_path)
-		_proceed(dict.link)
-		return
-	
-	var new_data := ResourceLoader.load(dict.file_path, '', ResourceLoader.CACHE_MODE_IGNORE)
-	if not new_data is CelestDialogueData:
-		printerr('Invalid resource type: resource must be CelestDialogueData')
+	var path := String(dict.get('file_path', '')).strip_edges()
+	var new_data := data
+	if not path.is_empty():
+		if not path.ends_with('.tres'):
+			printerr('Invalid file: ', path)
+			_proceed(dict.link)
+			return
+		new_data = ResourceLoader.load(path, '', ResourceLoader.CACHE_MODE_IGNORE) as CelestDialogueData
+		if not new_data:
+			printerr('Invalid resource type: resource must be CelestDialogueData')
+			_proceed(dict.link)
+			return
+	if not new_data.starts.has(dict.start_id):
+		printerr('Nest start ID not found: ', dict.start_id)
 		_proceed(dict.link)
 		return
 	_data.push_back(data)
@@ -466,3 +465,54 @@ func _update_wait_tags(node: RichTextLabel, value: String) -> String:
 		value = value.insert(start_data.at, insert_text)
 	
 	return value
+
+
+# Only connected outputs with positive, finite weights participate.
+func _process_random(dict: Dictionary) -> void:
+	var candidates: Array[Dictionary] = []
+	var largest := 0.0
+	for output in dict.get('outputs', []):
+		var weight := float(output.get('weight', 1.0))
+		if output.get('link', 'END') == 'END' or not is_finite(weight) or weight <= 0.0:
+			continue
+		candidates.append(output)
+		largest = maxf(largest, weight)
+	if candidates.is_empty():
+		trace_event.emit(_current_node, 'Random: no eligible outputs', data)
+		_proceed('END')
+		return
+	var total := 0.0
+	for output in candidates:
+		total += float(output.weight) / largest
+	var roll := randf() * total
+	var chosen: Dictionary = candidates[-1]
+	for output in candidates:
+		roll -= float(output.weight) / largest
+		if roll < 0.0:
+			chosen = output
+			break
+	trace_event.emit(_current_node, 'Random: ' + str(chosen.link), data)
+	_proceed(chosen.link)
+
+
+func _resolve_speaker(value: Variant) -> Variant:
+	if value is Dictionary:
+		var variable_name := str(value.get('character_variable', ''))
+		if not character_variables.has(variable_name):
+			push_warning('Character variable has no assignment: ' + variable_name)
+			return variable_name
+		return character_variables[variable_name]
+	if value is CelestCharacter or value is String:
+		return value
+	if value is int and value >= 0 and value < characters.size():
+		return characters[value]
+	return ''
+
+func _process_set_character_variable(dict: Dictionary) -> void:
+	var variable_name := str(dict.get('variable', ''))
+	if variable_name.is_empty():
+		push_warning('SetCharacterVariable has no selected variable')
+	else:
+		character_variables[variable_name] = _resolve_speaker(dict.get('speaker', ''))
+		trace_event.emit(_current_node, 'Set character variable: ' + variable_name, data)
+	_proceed(dict.get('link', 'END'))
