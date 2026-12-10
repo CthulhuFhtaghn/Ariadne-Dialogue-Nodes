@@ -119,8 +119,8 @@ var variables: Dictionary
 var characters: Array[AriadneCharacter]
 ## The tail of the dialogue bubble.
 var tail: Polygon2D
-## Displays the name of the speaker in the [AriadneDialogueBox]. Access the speaker name by [code]AriadneDialogueBox.speaker_label.text[/code]. This value is automatically set while running a dialogue tree.
-var speaker_label: Label
+## Displays the name of the speaker in the [AriadneDialogueBox]. Access the speaker name by [code]AriadneDialogueBox.speaker_label.text[/code]; it is a [RichTextLabel], so [member AriadneCharacter.name_format] BBCode is shown. This value is automatically set while running a dialogue tree.
+var speaker_label: RichTextLabel
 ## Contains all the option buttons. The currently displayed options are visible while the rest are hidden. This value is automatically set while running a dialogue tree.
 var options_container: BoxContainer
 
@@ -162,7 +162,7 @@ func _enter_tree() -> void:
 	]
 	tail.show_behind_parent = true
 	
-	speaker_label = Label.new()
+	speaker_label = preload('res://addons/ariadne_dialogue_nodes/objects/SpeakerLabel.gd').new()
 	add_child(speaker_label)
 	speaker_label.text = 'Speaker'
 	speaker_label.position = Vector2(6, -32)
@@ -298,7 +298,7 @@ func _on_dialogue_processed(speaker: Variant, dialogue: String, options: Array[S
 	# set speaker
 	speaker_label.text = ''
 	if speaker is AriadneCharacter:
-		speaker_label.text = speaker.name
+		speaker_label.text = speaker.get_display_name()
 		speaker_label.modulate = speaker.color
 	elif speaker is String:
 		speaker_label.text = speaker

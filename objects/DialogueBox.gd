@@ -145,8 +145,8 @@ var variables: Dictionary
 var characters: Array[AriadneCharacter]
 ## Displays the portrait image of the speaker in the [AriadneDialogueBox]. Access the speaker's texture by [member AriadneDialogueBox.portrait.texture]. This value is automatically set while running a dialogue tree.
 var portrait: TextureRect
-## Displays the name of the speaker in the [AriadneDialogueBox]. Access the speaker name by [code]AriadneDialogueBox.speaker_label.text[/code]. This value is automatically set while running a dialogue tree.
-var speaker_label: Label
+## Displays the name of the speaker in the [AriadneDialogueBox]. Access the speaker name by [code]AriadneDialogueBox.speaker_label.text[/code]; it is a [RichTextLabel], so [member AriadneCharacter.name_format] BBCode is shown. This value is automatically set while running a dialogue tree.
+var speaker_label: RichTextLabel
 ## Displays the dialogue text. This node's value is automatically set while running a dialogue tree.
 var dialogue_label: RichTextLabel
 ## Contains all the option buttons. The currently displayed options are visible while the rest are hidden. This value is automatically set while running a dialogue tree.
@@ -190,7 +190,7 @@ func _enter_tree() -> void:
 	_sub_container.vertical = true
 	_sub_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	
-	speaker_label = Label.new()
+	speaker_label = preload('res://addons/ariadne_dialogue_nodes/objects/SpeakerLabel.gd').new()
 	_sub_container.add_child(speaker_label)
 	speaker_label.text = 'Speaker'
 	
@@ -294,7 +294,7 @@ func _on_dialogue_processed(speaker: Variant, dialogue: String, options: Array[S
 	portrait.texture = null
 	portrait.visible = not hide_portrait
 	if speaker is AriadneCharacter:
-		speaker_label.text = speaker.name
+		speaker_label.text = speaker.get_display_name()
 		speaker_label.modulate = speaker.color
 		portrait.texture = speaker.image
 		if not speaker.image: portrait.hide()

@@ -40,6 +40,27 @@ a node inside a NodeGroup creates the new node in the same NodeGroup, and the
 NodeGroup grows to fit it. Undo removes the node and restores the NodeGroup's
 previous size.
 
+## Character text style
+
+An `AriadneCharacter` resource has a **Text style** group with two BBCode
+templates. When set, they apply to everything that character says, at runtime:
+
+| Field | Placeholders | Example |
+| --- | --- | --- |
+| `name_format` | `{name}` | `[b][color=#ff8080]{name}[/color][/b]` |
+| `line_format` | `{text}`, `{name}` | `[i]{text}[/i]` |
+
+A template without its placeholder is put in front of the text, so `[wave]`
+alone makes every line wave. Empty templates change nothing.
+
+The parser applies `line_format` to each dialogue line before emitting
+`dialogue_processed`, so custom dialogue UIs get the styled line too; show it
+in a `RichTextLabel` with BBCode enabled. For the name, call
+`speaker.get_display_name()` instead of `speaker.name`. The built-in
+`AriadneDialogueBox` and `AriadneDialogueBubble` do this; their `speaker_label`
+is now a `RichTextLabel` that keeps the theme's `Label` look. Response options
+are not styled. The character `color` still tints the name label as before.
+
 ## Custom nodes
 
 Node types 0-12 are built in. A game adds its own node types in
