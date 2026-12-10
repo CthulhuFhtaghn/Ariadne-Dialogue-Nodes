@@ -179,6 +179,8 @@ func _process_dialogue(dict: Dictionary) -> void:
 
 	var dialogue_text = _parse_variables(dict.dialogue)
 	dialogue_text = tr(dialogue_text)
+	if speaker is AriadneCharacter:
+		dialogue_text = speaker.format_line(dialogue_text)
 	_last_speaker = speaker
 	_last_dialogue = dialogue_text
 	if dict.has('options'):
