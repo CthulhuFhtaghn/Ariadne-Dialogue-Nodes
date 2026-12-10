@@ -60,10 +60,6 @@ If a dialogue contains a node type the project does not define, the editor
 shows an "Unknown node" placeholder that keeps its data when saving, and the
 parser reports an error and continues from the node's `link`.
 
-Projects that still have the files formerly hard-coded as types 13-15
-(`res://scenes/dialogue/*.tscn` and `res://other/dialogue/*.gd`) are
-registered automatically the first time the plugin loads.
-
 ## Auto-update
 
 When the addon is a git checkout (for example a submodule), it fast-forwards

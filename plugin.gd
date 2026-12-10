@@ -11,18 +11,6 @@ const DialogueBubbleIcon := preload('res://addons/ariadne_dialogue_nodes/icons/D
 const LAYOUT_SECTION := "AriadneDialogueNodes"
 const AutoUpdate := preload('res://addons/ariadne_dialogue_nodes/auto_update.gd')
 const CustomNodes := preload('res://addons/ariadne_dialogue_nodes/custom_nodes.gd')
-# Before custom nodes were configurable, node types 13-15 were hard-coded to
-# these paths. Projects that still have them get the same setup automatically.
-const LEGACY_CUSTOM_SCENES := [
-	'res://scenes/dialogue/get_character_data.tscn',
-	'res://scenes/dialogue/activate_kink.tscn',
-	'res://scenes/dialogue/party_action.tscn',
-]
-const LEGACY_CUSTOM_PROCESSORS := [
-	'res://other/dialogue/get_character_data.gd',
-	'res://other/dialogue/activate_kink.gd',
-	'res://other/dialogue/party_action.gd',
-]
 
 var editor: Control
 var _restoring_session := false
@@ -31,7 +19,6 @@ var _auto_update := AutoUpdate.new()
 
 func _enter_tree() -> void:
 	CustomNodes.register_settings()
-	_migrate_legacy_custom_nodes()
 	editor = EditorScene.instantiate()
 	
 	# add editor to main viewport
@@ -61,18 +48,6 @@ func _enter_tree() -> void:
 		_auto_update.start()
 	
 	print_debug('Plugin Enabled')
-
-
-func _migrate_legacy_custom_nodes() -> void:
-	if not CustomNodes.scene_paths().is_empty() or not CustomNodes.processor_paths().is_empty():
-		return
-	for path in LEGACY_CUSTOM_SCENES:
-		if not ResourceLoader.exists(path):
-			return
-	ProjectSettings.set_setting(CustomNodes.SCENES_SETTING, PackedStringArray(LEGACY_CUSTOM_SCENES))
-	ProjectSettings.set_setting(CustomNodes.PROCESSORS_SETTING, PackedStringArray(LEGACY_CUSTOM_PROCESSORS))
-	ProjectSettings.save()
-	print_rich('[color=yellow]Ariadne Dialogue Nodes: registered this project\'s custom nodes in Project Settings > Ariadne Dialogue Nodes > Custom Nodes.[/color]')
 
 
 func _exit_tree() -> void:
