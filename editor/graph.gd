@@ -20,10 +20,9 @@ signal run_requested(start_node_idx: int)
 	preload('res://addons/ariadne_dialogue_nodes/nodes/ResponseNode.tscn'),
 	preload('res://addons/ariadne_dialogue_nodes/nodes/RandomNode.tscn'),
 	preload('res://addons/ariadne_dialogue_nodes/nodes/SetCharacterVariable.tscn'),
-	load('res://scenes/dialogue/get_character_data.tscn'),
-	load('res://scenes/dialogue/activate_kink.tscn'),
-	load('res://scenes/dialogue/party_action.tscn')
 ]
+## Project-specific node types (13+) come from Project Settings; see custom_nodes.gd.
+const CustomNodes := preload('res://addons/ariadne_dialogue_nodes/custom_nodes.gd')
 @export var detach_icon: Texture2D = preload('res://addons/ariadne_dialogue_nodes/icons/ExternalLink.svg')
 
 @onready var popup_menu := $PopupMenu
@@ -114,6 +113,11 @@ func _on_graph_element_gui_input(event: InputEvent, node: GraphElement) -> void:
 
 
 func _refresh_output_icons() -> void:
+	# Index the wires once per pass. Looking them up per port made this
+	# quadratic, which lagged large dialogues ten times a second.
+	var connected := {}
+	for connection in get_connection_list():
+		connected['%s:%d' % [connection['from_node'], connection['from_port']]] = true
 	for node in get_children():
 		if node is GraphElement:
 			_connect_element_input(node)
@@ -125,7 +129,7 @@ func _refresh_output_icons() -> void:
 		_center_input_port(node)
 		for port in node.get_output_port_count():
 			var slot: int = node.get_output_port_slot(port)
-			var icon: Texture2D = ADD_PORT_ICON if get_connections(node.name, port).is_empty() else null
+			var icon: Texture2D = null if connected.has('%s:%d' % [node.name, port]) else ADD_PORT_ICON
 			if node.get_slot_custom_icon_right(slot) != icon:
 				node.set_slot_custom_icon_right(slot, icon)
 
@@ -251,7 +255,7 @@ func _measure_connection_preview(source: GraphNode, port: int, generation: int) 
 	var node_type := DIALOGUE_NODE_TYPE
 	# Measure an off-screen instance so the outline reflects editor theme,
 	# text scaling, and the default layout of each kind of node.
-	var sample: GraphNode = NodeScenes[node_type].instantiate()
+	var sample: GraphNode = node_scene(node_type).instantiate()
 	sample.position = Vector2(-10000, -10000)
 	sample.modulate.a = 0.0
 	sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -341,7 +345,7 @@ func _create_connected_copy(source_name: StringName, port: int) -> void:
 	if _default_node_sizes.has(node_type):
 		target_size = _default_node_sizes[node_type]
 	else:
-		var sample: GraphNode = NodeScenes[node_type].instantiate()
+		var sample: GraphNode = node_scene(node_type).instantiate()
 		target_size = sample.size.max(sample.custom_minimum_size)
 		sample.free()
 	cursor_pos = _connected_node_position(source, port, target_size)
@@ -432,17 +436,32 @@ func load_data(data: AriadneDialogueData) -> void:
 			node._after_loaded(self)
 
 
+## Returns the scene for node type [param id]: built-in, custom, or a
+## placeholder that keeps the data of a type this project does not define.
+func node_scene(id: int) -> PackedScene:
+	if id >= 0 and id < NodeScenes.size() and NodeScenes[id]:
+		return NodeScenes[id]
+	var custom := CustomNodes.scene(id)
+	return custom if custom else CustomNodes.UnknownNodeScene
+
+
 func init_add_menu(add_menu: PopupMenu) -> void:
 	# clear if already existing items
 	add_menu.clear()
 	
-	# add entries for nodes in the nodes list
+	# add entries for built-in nodes, then for the project's custom nodes
+	var ids := []
 	for i in range(NodeScenes.size()):
 		if i == 9: # Existing Named Signal nodes load as ordinary Signal nodes.
 			continue
-		var scene_instance := NodeScenes[i].instantiate()
+		ids.append(i)
+	for i in CustomNodes.scene_paths().size():
+		if CustomNodes.scene(CustomNodes.FIRST_ID + i):
+			ids.append(CustomNodes.FIRST_ID + i)
+	for i in ids:
+		var scene_instance := node_scene(i).instantiate()
 		var scene_name := scene_instance.name
-		scene_instance.queue_free()
+		scene_instance.free()
 		add_menu.add_item(scene_name, i)
 
 
@@ -450,7 +469,7 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 	deselect_all_nodes()
 	
 	# create new node
-	var new_node := NodeScenes[id].instantiate()
+	var new_node := node_scene(id).instantiate()
 	new_node.position_offset = offset
 	new_node.undo_redo = undo_redo
 	new_node.selected = true
@@ -470,15 +489,16 @@ func add_node(id: int, node_name := '', offset := cursor_pos) -> GraphElement:
 			disconnect_node(request_node, request_port, prev_connection[0]['to_node'], prev_connection[0]['to_port'])
 		connect_node(request_node, request_port, new_node.name, 0)
 	
-	match id:
-		0: # start node
-			add_to_starts(new_node.name)
-			new_node.set_ID('START' + new_node.name.split('_')[1])
-		1, 12, 13, 14: # nodes with a speaker selector
-			new_node.set_character_variables(last_character_variables)
-			new_node._on_characters_updated(last_character_list)
-		3, 9:
-			new_node.set_registered_signals(registered_signals)
+	if id == 0: # start node
+		add_to_starts(new_node.name)
+		new_node.set_ID('START' + new_node.name.split('_')[1])
+	# Optional node features are detected by method, so custom nodes can use them too.
+	if new_node.has_method('set_character_variables'):
+		new_node.set_character_variables(last_character_variables)
+	if new_node.has_method('_on_characters_updated'):
+		new_node._on_characters_updated(last_character_list)
+	if new_node.has_method('set_registered_signals'):
+		new_node.set_registered_signals(registered_signals)
 	
 	return new_node
 
@@ -490,16 +510,14 @@ func connect_node_signals(node: GraphElement) -> void:
 	node.dragged.connect(_on_node_dragged.bind(node))
 	node.modified.connect(_on_modified)
 	
-	match id:
-		0: # start node
-			node.run_requested.connect(_on_run_requested.bind(node))
-		1, 12, 13, 14: # nodes with a speaker selector
-			characters_updated.connect(node._on_characters_updated)
-			node.disconnection_from_request.connect(_on_disconnection_from_request)
-			node.connection_shift_request.connect(_on_connection_shift_request)
-		7, 10: # fork and response nodes
-			node.disconnection_from_request.connect(_on_disconnection_from_request)
-			node.connection_shift_request.connect(_on_connection_shift_request)
+	if id == 0: # start node
+		node.run_requested.connect(_on_run_requested.bind(node))
+	if node.has_method('_on_characters_updated'):
+		characters_updated.connect(node._on_characters_updated)
+	if node.has_signal('disconnection_from_request'):
+		node.disconnection_from_request.connect(_on_disconnection_from_request)
+	if node.has_signal('connection_shift_request'):
+		node.connection_shift_request.connect(_on_connection_shift_request)
 
 
 func disconnect_node_signals(node: GraphElement) -> void:
@@ -511,16 +529,14 @@ func disconnect_node_signals(node: GraphElement) -> void:
 	node.dragged.disconnect(_on_node_dragged.bind(node))
 	node.modified.disconnect(_on_modified)
 	
-	match id:
-		0: # start node
-			node.run_requested.disconnect(_on_run_requested.bind(node))
-		1, 12, 13, 14: # nodes with a speaker selector
-			characters_updated.disconnect(node._on_characters_updated)
-			node.disconnection_from_request.disconnect(_on_disconnection_from_request)
-			node.connection_shift_request.disconnect(_on_connection_shift_request)
-		7, 10: # fork and response nodes
-			node.disconnection_from_request.disconnect(_on_disconnection_from_request)
-			node.connection_shift_request.disconnect(_on_connection_shift_request)
+	if id == 0: # start node
+		node.run_requested.disconnect(_on_run_requested.bind(node))
+	if node.has_method('_on_characters_updated') and characters_updated.is_connected(node._on_characters_updated):
+		characters_updated.disconnect(node._on_characters_updated)
+	if node.has_signal('disconnection_from_request') and node.disconnection_from_request.is_connected(_on_disconnection_from_request):
+		node.disconnection_from_request.disconnect(_on_disconnection_from_request)
+	if node.has_signal('connection_shift_request') and node.connection_shift_request.is_connected(_on_connection_shift_request):
+		node.connection_shift_request.disconnect(_on_connection_shift_request)
 
 
 func show_add_menu(pos: Vector2) -> void:

@@ -10,6 +10,7 @@ const DialogueBubbleIcon := preload('res://addons/ariadne_dialogue_nodes/icons/D
 
 const LAYOUT_SECTION := "AriadneDialogueNodes"
 const AutoUpdate := preload('res://addons/ariadne_dialogue_nodes/auto_update.gd')
+const CustomNodes := preload('res://addons/ariadne_dialogue_nodes/custom_nodes.gd')
 
 var editor: Control
 var _restoring_session := false
@@ -17,6 +18,7 @@ var _auto_update := AutoUpdate.new()
 
 
 func _enter_tree() -> void:
+	CustomNodes.register_settings()
 	editor = EditorScene.instantiate()
 	
 	# add editor to main viewport
@@ -42,7 +44,8 @@ func _enter_tree() -> void:
 		DialogueBubbleIcon
 	)
 	
-	_auto_update.start()
+	if ProjectSettings.get_setting(CustomNodes.AUTO_UPDATE_SETTING, true):
+		_auto_update.start()
 	
 	print_debug('Plugin Enabled')
 

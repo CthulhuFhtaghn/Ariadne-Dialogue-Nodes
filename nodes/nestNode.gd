@@ -8,7 +8,7 @@ signal modified
 @onready var file_path: String = path.text
 @onready var ID: LineEdit = $Body/ID
 @onready var start_id: String = ID.text
-@onready var open_dialog: FileDialog = $OpenDialog
+@onready var open_dialog = $OpenDialog # EditorFileDialog; its base class differs between Godot versions
 @onready var path_timer: Timer = $PathTimer
 @onready var id_timer: Timer = $IDTimer
 

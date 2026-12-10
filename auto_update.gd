@@ -2,17 +2,25 @@
 extends RefCounted
 ## Pulls the latest version of this addon from its git remote when the editor starts.
 ## Runs git in a background thread so the editor never waits on the network.
+## Turn it off in Project Settings > Ariadne Dialogue Nodes > Auto Update.
 
 const ADDON_DIR := "res://addons/ariadne_dialogue_nodes"
 const REMOTE := "origin"
 const BRANCH := "master"
 
 var _thread: Thread
+var _saved_locale := {}
 
 
 func start() -> void:
 	if _thread != null:
 		return
+	# Git translates its messages to the system language, and on Windows they
+	# arrive in the console code page (e.g. Windows-1251) and print garbled.
+	# English messages are plain ASCII.
+	for key in ['LC_ALL', 'LANGUAGE']:
+		_saved_locale[key] = OS.get_environment(key) if OS.has_environment(key) else null
+		OS.set_environment(key, 'C' if key == 'LC_ALL' else 'en')
 	_thread = Thread.new()
 	_thread.start(_update.bind(ProjectSettings.globalize_path(ADDON_DIR)))
 
@@ -21,6 +29,16 @@ func stop() -> void:
 	if _thread != null and _thread.is_started():
 		_thread.wait_to_finish()
 	_thread = null
+	_restore_locale()
+
+
+func _restore_locale() -> void:
+	for key in _saved_locale:
+		if _saved_locale[key] == null:
+			OS.unset_environment(key)
+		else:
+			OS.set_environment(key, _saved_locale[key])
+	_saved_locale.clear()
 
 
 func _update(path: String) -> void:
@@ -39,7 +57,7 @@ func _run_update(path: String) -> Dictionary:
 	var upstream := REMOTE + "/" + BRANCH
 	var behind: int = int(_git(path, ["rev-list", "--count", "HEAD.." + upstream]).output)
 	var ahead: int = int(_git(path, ["rev-list", "--count", upstream + "..HEAD"]).output)
-	var dirty: bool = not _git(path, ["status", "--porcelain"]).output.is_empty()
+	var dirty := _has_local_edits(path)
 	var result: Dictionary = {"ahead": ahead, "dirty": dirty, "updated": false}
 	if behind == 0:
 		return result
@@ -57,7 +75,9 @@ func _run_update(path: String) -> Dictionary:
 			result["error"] = "Could not switch the addon to " + BRANCH + ": " + checkout.output
 			return result
 	else:
-		var merge: Dictionary = _git(path, ["merge", "--ff-only", "--quiet", upstream])
+		# --autostash keeps local edits (often just Godot re-importing assets)
+		# from blocking the fast-forward.
+		var merge: Dictionary = _git(path, ["merge", "--ff-only", "--autostash", "--quiet", upstream])
 		if merge.code != 0:
 			result["error"] = "Could not update the addon: " + merge.output
 			return result
@@ -66,13 +86,24 @@ func _run_update(path: String) -> Dictionary:
 	return result
 
 
+# Changes Godot makes on its own (re-imported .import files) are not the
+# user's edits, so they do not count as unpushed local changes.
+func _has_local_edits(path: String) -> bool:
+	for line in _git(path, ["status", "--porcelain", "--untracked-files=no"]).output.split("\n", false):
+		if not line.strip_edges().ends_with(".import"):
+			return true
+	return false
+
+
 func _git(path: String, args: Array) -> Dictionary:
 	var output := []
-	var code := OS.execute("git", PackedStringArray(["-C", path]) + PackedStringArray(args), output, true)
+	var base := PackedStringArray(["-C", path, "-c", "core.quotepath=false", "-c", "i18n.logOutputEncoding=UTF-8"])
+	var code := OS.execute("git", base + PackedStringArray(args), output, true)
 	return {"code": code, "output": "".join(output).strip_edges()}
 
 
 func _report(result: Dictionary) -> void:
+	_restore_locale()
 	if result.is_empty():
 		return
 	if result.has("error"):

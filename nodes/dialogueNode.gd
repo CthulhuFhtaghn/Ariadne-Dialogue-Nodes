@@ -34,6 +34,9 @@ func _ready() -> void:
 	if not resize_timer or not custom_speaker_timer or not dialogue_timer:
 		push_error("Dialogue node requires resize, speaker and dialogue timers assigned in its scene.")
 		return
+	# Symbols are set from code so the scene file stays ASCII and cannot be
+	# garbled by an editor that saves in a local code page.
+	speaker.text = char(0x25BE)
 	speaker.get_popup().id_pressed.connect(_on_speaker_selected)
 	update_slots()
 	reset_size()

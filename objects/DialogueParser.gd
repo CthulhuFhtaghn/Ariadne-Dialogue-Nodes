@@ -50,6 +50,8 @@ var _last_speaker: Variant = ''
 var _last_dialogue := ''
 var _current_node := ''
 
+const CustomNodes := preload('res://addons/ariadne_dialogue_nodes/custom_nodes.gd')
+
 
 ## Loads the [param AriadneDialogueData] resource from the given [param path]. The loaded resource can be accessed using [member data].
 func load_data(path: String) -> void:
@@ -106,7 +108,7 @@ func stop() -> void:
 func select_option(idx: int) -> void:
 	if not _running: return
 	
-	if _option_links.size() == 0 or idx > _option_links.size():
+	if idx < 0 or idx >= _option_links.size():
 		printerr('Option idx ', idx, ' is not selectable.')
 		return
 	
@@ -134,26 +136,36 @@ func _proceed(node_name: String) -> void:
 	var process_functions := [
 		_process_start,
 		_process_dialogue,
-		func(): pass, # comment
+		func(_fields): pass, # comment
 		_process_signal,
 		_process_set,
 		_process_condition,
 		_process_nest,
 		_process_fork,
-		func(): pass, # NodeGroup
+		func(_fields): pass, # NodeGroup
 		_process_named_signal,
 		_process_response,
 		_process_random,
 		_process_set_character_variable,
-		func(fields): load('res://other/dialogue/get_character_data.gd').process(self, fields),
-		func(fields): load('res://other/dialogue/activate_kink.gd').process(self, fields),
-		func(fields): load('res://other/dialogue/party_action.gd').process(self, fields)
 	]
 	
+	if not data.nodes.has(node_name):
+		push_error('Dialogue node %s does not exist; ending dialogue.' % node_name)
+		stop()
+		return
 	var id := int(node_name.split('_')[0])
 	_current_node = node_name
 	node_visited.emit(node_name, data)
-	process_functions[id].call(data.nodes[node_name])
+	if id >= 0 and id < process_functions.size():
+		process_functions[id].call(data.nodes[node_name])
+		return
+	# Project-specific node types are configured in Project Settings.
+	var processor = CustomNodes.processor(id)
+	if processor == null:
+		push_error('No processor for dialogue node type %d (%s). Set it in Project Settings > Ariadne Dialogue Nodes > Custom Nodes.' % [id, node_name])
+		_proceed(str(data.nodes[node_name].get('link', 'END')))
+		return
+	processor.process(self, data.nodes[node_name])
 
 
 # Processes the start node data (dict).
@@ -279,7 +291,7 @@ func _process_fork(dict : Dictionary) -> void:
 		if _check_condition(forks[i].condition):
 			result = forks[i].link
 			break
-	trace_event.emit(_current_node, 'Fork → %s' % str(result), data)
+	trace_event.emit(_current_node, 'Fork -> %s' % str(result), data)
 	_proceed(result)
 
 

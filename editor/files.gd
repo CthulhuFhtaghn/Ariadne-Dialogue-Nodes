@@ -20,7 +20,9 @@ const GraphScene := preload('res://addons/ariadne_dialogue_nodes/editor/Graph.ts
 
 var file_icon := preload('res://addons/ariadne_dialogue_nodes/icons/Script.svg')
 var cur_idx := -1
+## Paths of modified dialogues waiting for the Save/Discard answer.
 var deletion_queue := []
+var _close_all_pending := false
 var _watched_resources: Array[Resource] = []
 var _signal_names := {}
 var _known_signals: Array[AriadneDialogueSignal] = []
@@ -178,7 +180,8 @@ func new_file(path: String) -> void:
 	var data := AriadneDialogueData.new()
 	
 	# save dialogue data to file
-	ResourceSaver.save(data, path)
+	if not _save_resource(data, path):
+		return
 	# create entry for file
 	create_entry(file_name, path, data)
 	
@@ -200,8 +203,10 @@ func open_file(path: String) -> void:
 		print('File opened: ', path)
 
 
-func save_file(idx := cur_idx) -> void:
-	if idx < 0: return
+## Saves the dialogue in tab [param idx]. Returns false, and keeps the tab
+## marked as modified, when the file could not be written.
+func save_file(idx := cur_idx) -> bool:
+	if idx < 0: return false
 	_reload_external_file(idx)
 	_check_nest_targets(idx, "", true)
 	if idx == cur_idx:
@@ -217,7 +222,8 @@ func save_file(idx := cur_idx) -> void:
 	data.variables = metadata['variables'].get_data()
 	
 	# save to file
-	ResourceSaver.save(data, metadata['path'])
+	if not _save_resource(data, metadata['path']):
+		return false
 	metadata['disk_hash'] = FileAccess.get_md5(metadata['path'])
 	set_item_metadata(idx, metadata)
 	
@@ -226,6 +232,25 @@ func save_file(idx := cur_idx) -> void:
 	
 	if editor._debug:
 		print('File saved: ', metadata['path'])
+	return true
+
+
+## Writes [param data] to [param path] and reports a failure loudly.
+func _save_resource(data: Resource, path: String) -> bool:
+	var error := ResourceSaver.save(data, path)
+	if error == OK:
+		return true
+	var message := 'Could not save dialogue %s: %s. The changes are still open in the editor.' % [path, error_string(error)]
+	push_error(message)
+	var dialog: AcceptDialog = editor.get_node_or_null('SaveError')
+	if dialog == null:
+		dialog = AcceptDialog.new()
+		dialog.name = 'SaveError'
+		dialog.title = 'Save failed'
+		editor.add_child(dialog)
+	dialog.dialog_text = message
+	dialog.popup_centered()
+	return false
 
 
 func save_as(path: String) -> void:
@@ -242,7 +267,8 @@ func save_as(path: String) -> void:
 	data.registered_signals = metadata['data'].registered_signals.duplicate()
 	data.variables = metadata['variables'].get_data()
 	# save dialogue data to file
-	ResourceSaver.save(data, path)
+	if not _save_resource(data, path):
+		return
 	# create entry for file
 	create_entry(file_name, path, data)
 	
@@ -256,16 +282,18 @@ func save_all(only_modified := false) -> void:
 			save_file(idx)
 
 
-func close_file(idx := cur_idx) -> void:
+func close_file(idx := cur_idx, force := false) -> void:
 	if item_count == 0: return
 	
 	idx = wrapi(idx, 0, item_count)
 	var metadata := get_item_metadata(idx)
 	var closed_before_current := cur_idx >= 0 and idx < cur_idx
 
-	if metadata['modified'] and not idx in deletion_queue:
-		deletion_queue.append(idx)
-		confirm_dialog.popup_centered()
+	if metadata['modified'] and not force:
+		# Ask about this file only; Save/Discard then close just this file.
+		deletion_queue = [metadata['path']]
+		_close_all_pending = false
+		_ask_to_save()
 		return
 	
 	if idx == cur_idx:
@@ -280,10 +308,10 @@ func close_file(idx := cur_idx) -> void:
 	
 	if workspace == metadata['graph'].get_parent():
 		workspace.remove_child(metadata['graph'])
-		metadata['graph'].queue_free()
+	metadata['graph'].queue_free()
 	if data_container == metadata['variables'].get_parent():
 		data_container.remove_child(metadata['variables'])
-		metadata['variables'].queue_free()
+	metadata['variables'].queue_free()
 	remove_item(idx)
 	if closed_before_current:
 		cur_idx -= 1
@@ -296,21 +324,37 @@ func close_file(idx := cur_idx) -> void:
 		print('File closed: ', metadata['path'])
 
 
-func close_all() -> void:
+func close_all(force := false) -> void:
 	# check any modified files
 	deletion_queue.clear()
-	for idx in range(item_count):
-		if get_item_metadata(idx)['modified']:
-			deletion_queue.append(idx)
+	if not force:
+		for idx in range(item_count):
+			if get_item_metadata(idx)['modified']:
+				deletion_queue.append(get_item_metadata(idx)['path'])
 	if deletion_queue.size() > 0:
-		confirm_dialog.popup_centered()
+		_close_all_pending = true
+		_ask_to_save()
 		return
 	
-	# delete if none are modified
 	_unwatch_resources()
-	cur_idx = -1 
 	for idx in range(item_count):
-		close_file(0)
+		close_file(item_count - 1, true)
+
+
+func _ask_to_save() -> void:
+	var names := PackedStringArray()
+	for path in deletion_queue:
+		names.append(String(path).get_file())
+	confirm_dialog.dialog_text = 'Save changes to %s before closing?' % ', '.join(names)
+	confirm_dialog.popup_centered()
+
+
+## Returns the tab index of the dialogue at [param path], or -1.
+func index_of_path(path: String) -> int:
+	for idx in item_count:
+		if get_item_metadata(idx)['path'] == path:
+			return idx
+	return -1
 
 
 func switch_file(idx: int, ensure_path := '') -> void:
@@ -555,17 +599,8 @@ func _on_popup_menu_pressed(id: int) -> void:
 
 
 func _on_file_selected(idx: int) -> void:
-	if not editor.undo_redo:
-		switch_file(idx)
-		return
-	
-	var cur_metadata := get_item_metadata(cur_idx)
-	var new_metadata := get_item_metadata(idx)
-	
-	editor.undo_redo.create_action('Switch file')
-	editor.undo_redo.add_do_method(self, 'switch_file', idx, new_metadata['path'])
-	editor.undo_redo.add_undo_method(self, 'switch_file', cur_idx, cur_metadata['path'])
-	editor.undo_redo.commit_action()
+	# Switching tabs is navigation, not an edit, so it is not added to undo history.
+	switch_file(idx)
 
 
 func _on_data_modified(_a=0) -> void:
@@ -577,21 +612,32 @@ func _on_confirm_dialog_action(action: String) -> void:
 	
 	if deletion_queue.size() == 0:
 		return
-	
-	match (action):
-		'save_file':
-			for idx in deletion_queue:
-				save_file(idx)
-			close_all()
-				#await get_tree().idle_frame
-		'discard_file':
-			for idx in range(item_count):
-				close_file(-1)
+	var pending: Array = deletion_queue.duplicate()
+	var close_everything := _close_all_pending
 	deletion_queue.clear()
+	_close_all_pending = false
+	
+	if action == 'save_file':
+		for path in pending:
+			var idx := index_of_path(path)
+			if idx >= 0 and not save_file(idx):
+				# Keep the tab open so the changes are not lost.
+				return
+	elif action != 'discard_file':
+		return
+	
+	if close_everything:
+		close_all(true)
+	else:
+		for path in pending:
+			var idx := index_of_path(path)
+			if idx >= 0:
+				close_file(idx, true)
 
 
 func _on_confirm_dialog_canceled() -> void:
 	deletion_queue.clear()
+	_close_all_pending = false
 
 
 func _check_nest_targets(idx: int, save_path := '', report := false) -> Array[Dictionary]:

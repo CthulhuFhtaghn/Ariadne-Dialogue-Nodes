@@ -29,6 +29,9 @@ var _add_menu_initialized := false
 var _pending_start := ''
 var _pending_graph: GraphEdit
 var _trace_node := ''
+var _search_cursor := -1
+const SEARCH_DIM_ALPHA := 0.35
+var _NODE_NAME := RegEx.create_from_string('^\\d+_\\d+$')
 
 
 func _ready() -> void:
@@ -136,6 +139,7 @@ func _on_run_menu_about_to_popup() -> void:
 func _on_files_changed() -> void:
 	add_menu.visible = files.item_count > 0
 	run_menu.visible = add_menu.visible
+	$Main/ToolBar/ShowAll.visible = add_menu.visible
 	
 	if is_instance_valid(graph):
 		graph.run_requested.disconnect(run_tree)
@@ -244,27 +248,85 @@ func _add_result(list: ItemList, label: String, node_name: String = '') -> void:
 
 func _on_search_changed(query: String) -> void:
 	search_results.clear()
+	_search_cursor = -1
 	query = query.strip_edges().to_lower()
-	if query.is_empty() or not is_instance_valid(graph): return
+	if not is_instance_valid(graph): return
+	var matches := {}
+	if not query.is_empty():
+		for node in graph.get_children():
+			if not node is GraphElement or not node.has_method('_to_dict'): continue
+			var values: Array[String] = [node.title]
+			_collect_search_text(node._to_dict(graph), values)
+			for value in values:
+				if query in value.to_lower():
+					_add_result(search_results, '%s: %s' % [node.title, value.replace('\n', ' ').left(80)], str(node.name))
+					matches[node.name] = true
+					break
+	_highlight_matches(matches, query.is_empty())
+
+
+# Collects every piece of text a node stores: lines, answers, comments,
+# variable and signal names, start IDs, values. Links to other nodes are skipped.
+func _collect_search_text(value: Variant, out: Array[String]) -> void:
+	if value is Dictionary:
+		for key in value:
+			if key in ['offset', 'link', 'size']: continue
+			_collect_search_text(value[key], out)
+	elif value is Array:
+		for item in value:
+			_collect_search_text(item, out)
+	elif value is AriadneCharacter:
+		out.append(value.name)
+	elif value is String or value is StringName:
+		var text := String(value)
+		if not text.is_empty() and text != 'END' and not _NODE_NAME.search(text):
+			out.append(text)
+	elif value is int or value is float or value is bool:
+		out.append(str(value))
+
+
+# Dims nodes that do not match the search so matches stand out on the graph.
+func _highlight_matches(matches: Dictionary, show_all: bool) -> void:
 	for node in graph.get_children():
-		if not node is GraphNode or not node.has_method('_to_dict'): continue
-		var values: Array[String] = [node.title]
-		var info: Dictionary = node._to_dict(graph)
-		if info.has('dialogue'): values.append(str(info.dialogue))
-		if info.has('speaker'):
-			values.append(info.speaker.name if info.speaker is AriadneCharacter else str(info.speaker))
-		if info.has('signal_name'): values.append(str(info.signal_name))
-		if info.has('options'):
-			for option in info.options.values(): values.append(str(option.get('text', '')))
-		for value in values:
-			if query in value.to_lower():
-				_add_result(search_results, '%s: %s' % [node.title, value.replace('\n', ' ').left(80)], str(node.name))
-				break
+		if node is GraphElement:
+			node.modulate.a = 1.0 if show_all or matches.has(node.name) else SEARCH_DIM_ALPHA
+
+
+# Enter in the search field jumps to the next match.
+func _on_search_submitted(_query: String) -> void:
+	if search_results.item_count == 0: return
+	_search_cursor = (_search_cursor + 1) % search_results.item_count
+	search_results.select(_search_cursor)
+	search_results.ensure_current_is_visible()
+	_focus_node(search_results.get_item_metadata(_search_cursor))
+	search_query.grab_focus()
+
+
+## Zooms and scrolls the graph so every node is visible.
+func show_whole_graph() -> void:
+	if not is_instance_valid(graph): return
+	var bounds := Rect2()
+	var first := true
+	for node in graph.get_children():
+		if not node is GraphElement: continue
+		var rect := Rect2(node.position_offset, node.size)
+		bounds = rect if first else bounds.merge(rect)
+		first = false
+	if first: return
+	bounds = bounds.grow(40.0)
+	var view := graph.size
+	var fit := minf(view.x / maxf(bounds.size.x, 1.0), view.y / maxf(bounds.size.y, 1.0))
+	graph.zoom = clampf(minf(fit, 1.0), graph.zoom_min, graph.zoom_max)
+	graph.scroll_offset = bounds.get_center() * graph.zoom - view * 0.5
 
 
 func _on_graph_modified() -> void:
 	if not search_query.text.is_empty():
 		_on_search_changed(search_query.text)
+
+
+func _on_show_all_pressed() -> void:
+	show_whole_graph()
 
 
 func _on_search_result_selected(index: int) -> void:

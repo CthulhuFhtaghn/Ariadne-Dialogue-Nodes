@@ -108,6 +108,13 @@ visible = false
 layout_mode = 2
 text = "Stop"
 
+[node name="ShowAll" type="Button" parent="Main/ToolBar"]
+visible = false
+layout_mode = 2
+tooltip_text = "Zoom out to show the whole dialogue"
+text = "Show All"
+flat = true
+
 [node name="DebugMenu" type="MenuButton" parent="Main/ToolBar" unique_id=1879835182]
 layout_mode = 2
 focus_mode = 2
@@ -192,7 +199,7 @@ layout_mode = 2
 
 [node name="Query" type="LineEdit" parent="Main/Workspace/SidePanel/Data/Tools/Search"]
 layout_mode = 2
-placeholder_text = "Search dialogue, speaker or signal"
+placeholder_text = "Search all node text (Enter: next match)"
 clear_button_enabled = true
 
 [node name="Results" type="ItemList" parent="Main/Workspace/SidePanel/Data/Tools/Search"]
@@ -297,6 +304,8 @@ custom_effects = Array[RichTextEffect]([SubResource("RichTextEffect_ogokn"), Sub
 [connection signal="pressed" from="Main/Statusbar/VersionNumber" to="." method="_on_version_number_pressed"]
 [connection signal="gui_input" from="DialogueBackground" to="." method="_on_dialogue_background_input"]
 [connection signal="text_changed" from="Main/Workspace/SidePanel/Data/Tools/Search/Query" to="." method="_on_search_changed"]
+[connection signal="text_submitted" from="Main/Workspace/SidePanel/Data/Tools/Search/Query" to="." method="_on_search_submitted"]
+[connection signal="pressed" from="Main/ToolBar/ShowAll" to="." method="_on_show_all_pressed"]
 [connection signal="item_selected" from="Main/Workspace/SidePanel/Data/Tools/Search/Results" to="." method="_on_search_result_selected"]
 [connection signal="pressed" from="Main/Workspace/SidePanel/Data/Tools/Problems/Check" to="." method="_on_check_pressed"]
 [connection signal="item_selected" from="Main/Workspace/SidePanel/Data/Tools/Problems/Results" to="." method="_on_problem_selected"]

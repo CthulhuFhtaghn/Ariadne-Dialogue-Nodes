@@ -15,4 +15,5 @@ func test():
    assert(abs(left.y - right.y) < 1)
    assert(abs(left.y - n.size.y / 2.0) < 20.0)
  graph.queue_free()
+ print("ARIADNE PORT CENTER TEST PASSED")
  quit()

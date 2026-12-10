@@ -1,0 +1,17 @@
+# Text files are UTF-8 with LF line endings on every OS, so Windows checkouts
+# (including submodules) do not show phantom changes or re-encode files.
+* text=auto eol=lf
+
+*.gd text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.cfg text eol=lf
+*.import text eol=lf
+*.uid text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.yml text eol=lf
+
+*.png binary
+*.ttf binary
+*.theme binary
